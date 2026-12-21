@@ -1,0 +1,144 @@
+import {
+  Body,
+  ConflictException,
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Res,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import type { Response } from 'express';
+import { isValidObjectId, type Model } from 'mongoose';
+import { z } from 'zod';
+import { Auth, hashPassword } from './auth.js';
+import type { Shop } from './models.js';
+import { appUrl } from './mail.js';
+import { syncShop, walletAvailable } from './wallet.js';
+
+export const ObjectIdParam = z.string().refine(isValidObjectId);
+
+const ShopFields = z.object({
+  name: z.string().trim().min(1).max(80),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  slots: z.number().int().min(10).max(12),
+  reward: z.string().trim().min(1).max(120),
+  ownerEmail: z.string().trim().toLowerCase().email(),
+});
+const CreateShop = ShopFields.extend({ ownerPassword: z.string().min(8).max(200) });
+const UpdateShop = ShopFields.partial().extend({
+  ownerPassword: z.string().min(8).max(200).optional(),
+});
+const Logo = z.object({
+  // data URL, e.g. "data:image/png;base64,...", max ~200 KB of image
+  dataUrl: z
+    .string()
+    .max(280_000)
+    .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/),
+});
+
+/** Public view of a shop: what join pages and cards show. */
+export function publicShop(s: Shop) {
+  return {
+    id: s._id.toString(),
+    name: s.name,
+    color: s.color,
+    slots: s.slots,
+    reward: s.reward,
+    hasLogo: !!s.logo?.data,
+    joinUrl: appUrl(`/join/${s._id.toString()}`),
+  };
+}
+
+const isDuplicate = (e: unknown) =>
+  (e as { code?: number }).code === 11000;
+
+@Controller('admin/shops')
+@Auth('admin')
+export class AdminShopsController {
+  constructor(@InjectModel('Shop') private shops: Model<Shop>) {}
+
+  @Get()
+  async list() {
+    const shops = await this.shops.find().sort({ name: 1 });
+    return shops.map((s) => ({ ...publicShop(s), ownerEmail: s.ownerEmail }));
+  }
+
+  @Post()
+  async create(@Body({ schema: CreateShop }) body: z.infer<typeof CreateShop>) {
+    const { ownerPassword, ...fields } = body;
+    try {
+      const shop = await this.shops.create({
+        ...fields,
+        ownerPasswordHash: await hashPassword(ownerPassword),
+      });
+      return publicShop(shop);
+    } catch (e) {
+      if (isDuplicate(e)) throw new ConflictException('ownerEmail taken');
+      throw e;
+    }
+  }
+
+  @Patch(':id')
+  async update(
+    @Param('id', { schema: ObjectIdParam }) id: string,
+    @Body({ schema: UpdateShop }) body: z.infer<typeof UpdateShop>,
+  ) {
+    const { ownerPassword, ...fields } = body;
+    const update = ownerPassword
+      ? { ...fields, ownerPasswordHash: await hashPassword(ownerPassword) }
+      : fields;
+    try {
+      const shop = await this.shops.findByIdAndUpdate(id, update, { new: true });
+      if (!shop) throw new NotFoundException();
+      if (walletAvailable(shop)) syncShop(shop);
+      return publicShop(shop);
+    } catch (e) {
+      if (isDuplicate(e)) throw new ConflictException('ownerEmail taken');
+      throw e;
+    }
+  }
+
+  @Put(':id/logo')
+  async setLogo(
+    @Param('id', { schema: ObjectIdParam }) id: string,
+    @Body({ schema: Logo }) { dataUrl }: z.infer<typeof Logo>,
+  ) {
+    const [, contentType, b64] = /^data:([^;]+);base64,(.*)$/.exec(dataUrl)!;
+    const shop = await this.shops.findByIdAndUpdate(
+      id,
+      { logo: { data: Buffer.from(b64, 'base64'), contentType } },
+      { new: true },
+    );
+    if (!shop) throw new NotFoundException();
+    if (walletAvailable(shop)) syncShop(shop);
+  }
+}
+
+@Controller('shops')
+export class ShopsController {
+  constructor(@InjectModel('Shop') private shops: Model<Shop>) {}
+
+  @Get(':id')
+  async get(@Param('id', { schema: ObjectIdParam }) id: string) {
+    const shop = await this.shops.findById(id);
+    if (!shop) throw new NotFoundException();
+    return publicShop(shop);
+  }
+
+  @Get(':id/logo')
+  async logo(
+    @Param('id', { schema: ObjectIdParam }) id: string,
+    @Res() res: Response,
+  ) {
+    const shop = await this.shops.findById(id, { logo: 1 });
+    if (!shop?.logo?.data) throw new NotFoundException();
+    res
+      .type(shop.logo.contentType!)
+      .set('Cache-Control', 'public, max-age=300')
+      .send(shop.logo.data);
+  }
+}
