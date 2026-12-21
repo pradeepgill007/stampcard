@@ -52,31 +52,3 @@ Run these from the repo root:
 | `npm run build`  | Builds both apps                                      |
 | `npm run lint`   | Runs ESLint on the frontend and oxlint on the backend |
 | `npm run format` | Formats the repo with Prettier                        |
-
-## Configuration (API, `backend/.env`)
-
-| Variable                  | Needed | What |
-| ------------------------- | ------ | ---- |
-| `MONGODB_URI`             | yes    | MongoDB connection string |
-| `APP_URL`                 | yes    | Public URL of the web app; goes into QR codes, card links and emails |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes | The platform admin login |
-| `PORT`                    | no     | Default 3004 |
-| `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | for email | Gmail address and an [app password](https://support.google.com/accounts/answer/185833) |
-| `GOOGLE_WALLET_ISSUER_ID`, `GOOGLE_WALLET_SA_JSON` | for Google Wallet | Issuer ID and the service account key JSON (one line) |
-
-The web app reads `API_URL` (default `http://localhost:3004`): where `/api/*` is forwarded.
-
-## Deployment (all free plans)
-
-1. **MongoDB Atlas:** create a free M0 cluster in **Frankfurt (eu-central-1)**. Allow network access from anywhere (Render free has no fixed IPs) and copy the connection string.
-2. **Render (API):** New → Blueprint → this repo. `render.yaml` sets up a free web service in Frankfurt. Fill in the env vars; `APP_URL` is your Vercel address.
-3. **Vercel (web):** import the repo, set **Root Directory** to `frontend`, and set `API_URL` to the Render address (e.g. `https://businesscard-api.onrender.com`).
-4. **Google Wallet:** apply for an issuer account in the [Google Pay & Wallet Console](https://pay.google.com/business/console), create a service account in Google Cloud with the Wallet API enabled, add it as a user in the console, and put its key in `GOOGLE_WALLET_SA_JSON`. Until Google approves your account, passes show "[TEST ONLY]".
-5. **Gmail:** use a dedicated account with 2-step verification and an app password.
-
-Notes:
-
-- Printed join QRs carry the `*.vercel.app` address. Moving to your own domain later means reprinting them; keep a redirect from the old address.
-- Vercel's free Hobby plan is for non-commercial use. Check its terms before charging shops.
-- Render's free API sleeps when idle. The owner app wakes it on open; the first request can still take up to a minute.
-- Before launch you need a data processing agreement (AVV) with each shop, plus a real Impressum and privacy policy.
