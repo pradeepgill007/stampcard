@@ -23,7 +23,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
-      <header className="flex items-center justify-between gap-2">
+      <header className="flex items-center justify-between gap-2 print:hidden">
         <h1 className="text-xl font-semibold" style={{ color: shop?.color }}>
           {shop?.name}
         </h1>
@@ -32,10 +32,11 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
           <LogoutButton />
         </div>
       </header>
-      <nav className="flex gap-1">
+      <nav className="flex flex-wrap gap-1 print:hidden">
         {tab('/owner', t('stampScreen'))}
         {tab('/owner/customers', t('customers'))}
         {tab('/owner/offers', t('offers'))}
+        {tab('/owner/qr', t('joinQr'))}
       </nav>
       {children}
     </div>
