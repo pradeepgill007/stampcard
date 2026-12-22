@@ -12,14 +12,22 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const path = usePathname();
   // Also wakes the API on Render's free plan as soon as the app opens.
   const { data: shop } = useApi<Shop>('/owner/shop');
-  const tab = (href: string, label: string) => (
-    <Link
-      href={href}
-      className={`rounded-lg px-3 py-2 ${path === href || (href !== '/owner' && path.startsWith(href)) ? 'bg-primary text-white' : 'text-zinc-700'}`}
-    >
-      {label}
-    </Link>
-  );
+  const tab = (href: string, label: string) => {
+    const active = path === href || (href !== '/owner' && path.startsWith(href));
+    return (
+      <Link
+        href={href}
+        aria-current={active ? 'page' : undefined}
+        className={`-mb-px flex-1 border-b-2 px-2 py-3 text-center text-sm font-medium whitespace-nowrap transition ${
+          active
+            ? 'border-primary text-primary'
+            : 'border-transparent text-zinc-500 hover:border-zinc-300 hover:text-zinc-800'
+        }`}
+      >
+        {label}
+      </Link>
+    );
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
@@ -32,7 +40,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
           <LogoutButton />
         </div>
       </header>
-      <nav className="flex flex-wrap gap-1 print:hidden">
+      <nav className="flex border-b border-zinc-200 print:hidden">
         {tab('/owner', t('stampScreen'))}
         {tab('/owner/customers', t('customers'))}
         {tab('/owner/offers', t('offers'))}
