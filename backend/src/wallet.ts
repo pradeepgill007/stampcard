@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { createSign } from 'node:crypto';
 import { appUrl } from './mail.js';
 import { stampsNeeded, type Card, type Shop } from './models.js';
+import { lookOf } from './templates.js';
 
 /**
  * Google Wallet loyalty passes: one class per shop, one object per card.
@@ -86,7 +87,7 @@ function classResource(shop: Shop) {
     programLogo: {
       sourceUri: { uri: appUrl(`/api/shops/${shop._id.toString()}/logo`) },
     },
-    hexBackgroundColor: shop.color,
+    hexBackgroundColor: shop.template ? lookOf(shop).body : shop.color,
     reviewStatus: 'UNDER_REVIEW',
     countryCode: 'DE',
   };
@@ -106,6 +107,12 @@ function objectResource(card: Card, shop: Shop) {
       balance: { string: `${stamps}/${needed}` },
     },
     barcode: { type: 'QR_CODE', value: card.scanCode },
+    // Same strip image as the web card; a new URL per stamp count, so Google refetches.
+    heroImage: {
+      sourceUri: {
+        uri: appUrl(`/api/shops/${shop._id.toString()}/strip/${stamps}.png?v=${shop.updatedAt.getTime()}`),
+      },
+    },
     textModulesData: [
       {
         id: 'reward',
