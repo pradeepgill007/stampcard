@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { LangSwitch, useLang, useT } from '@/lib/i18n';
 import { QrCode } from '@/lib/qr';
 import type { CustomerCard } from '@/lib/types';
-import { LegalFooter, ShopHeader, StampGrid } from '@/lib/ui';
+import { LegalFooter, StampCard, stampsNeeded, stripUrl } from '@/lib/ui';
 import { useApi } from '@/lib/useApi';
 
 const REFRESH_MS = 15_000; // pick up new stamps while the card is open at the counter
@@ -94,20 +94,25 @@ export default function CardPage() {
             <button type="button" className="btn" onClick={unsubscribe}>{t('stopOffers')}</button>
           </div>
         )}
-        <ShopHeader shop={shop} />
-        <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm">
-          <p className="font-medium">{card.name}</p>
-          <StampGrid stamps={card.stamps} shop={shop} />
+        <StampCard
+          name={shop.name}
+          logoSrc={shop.hasLogo ? `/api/shops/${shop.id}/logo` : undefined}
+          look={shop.look}
+          stamps={card.stamps}
+          needed={stampsNeeded(shop)}
+          stripSrc={stripUrl(shop, card.stamps)}
+        >
+          <p className="self-stretch text-center font-medium">{card.name}</p>
           {card.rewardReady && (
-            <p className="rounded-lg p-3 font-medium text-white" style={{ background: shop.color }}>
+            <p className="self-stretch rounded-lg p-3 text-center font-medium text-white" style={{ background: shop.color }}>
               🎁 {t('rewardReady')}
             </p>
           )}
-        </section>
-        <section className="flex flex-col items-center gap-2">
-          <QrCode value={card.scanCode} className="w-56" />
-          <p className="text-sm text-zinc-600">{t('showAtCounter')}</p>
-        </section>
+          <div className="rounded-xl bg-white p-2">
+            <QrCode value={card.scanCode} className="w-52" />
+          </div>
+          <p className="text-sm" style={{ color: shop.look.muted }}>{t('showAtCounter')}</p>
+        </StampCard>
         {card.walletAvailable && !isIos && (
           <button type="button" disabled={walletBusy} onClick={addToWallet} className="btn rounded-full bg-black py-3">
             {t('addToWallet')}

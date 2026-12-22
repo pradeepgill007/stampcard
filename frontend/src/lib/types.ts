@@ -1,3 +1,12 @@
+export type Look = { body: string; ink: string; muted: string; font: string };
+
+/** A master card, as GET /api/templates lists it. */
+export type Template = Look & {
+  key: string;
+  name: { de: string; en: string };
+  defaults: { color: string; stampIcon: string; rewardIcon: string };
+};
+
 export type Shop = {
   id: string;
   name: string;
@@ -7,6 +16,9 @@ export type Shop = {
   stampShape: 'circle' | 'square' | 'rounded';
   stampIcon: string;
   rewardIcon: string;
+  template: string;
+  look: Look;
+  stripVersion: number;
   hasLogo: boolean;
   joinUrl: string;
   ownerEmail?: string;
