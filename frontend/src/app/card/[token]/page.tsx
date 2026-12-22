@@ -83,7 +83,7 @@ export default function CardPage() {
   const { shop } = card;
   return (
     <>
-      <main className="mx-auto flex w-full max-w-sm flex-col gap-6 p-6">
+      <main className="mx-auto flex w-full max-w-sm flex-col gap-6">
         <div className="flex justify-end">
           <LangSwitch onChange={(lang) => api(`/cards/${token}`, { method: 'PATCH', body: { lang } })} />
         </div>
