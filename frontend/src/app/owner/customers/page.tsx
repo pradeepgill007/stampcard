@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useLang, useT } from '@/lib/i18n';
-import { MonthStats, type Stats } from '@/lib/MonthStats';
+import type { Stats } from '@/lib/MonthStats';
 import { ago, isInactive } from '@/lib/time';
 import type { OwnerCard, Shop } from '@/lib/types';
 import { stampsNeeded } from '@/lib/ui';
@@ -22,7 +22,6 @@ export default function CustomersPage() {
 
   return (
     <main className="flex flex-col gap-4">
-      <MonthStats stats={stats} />
       <div className="flex gap-2 text-sm">
         <button type="button" aria-pressed={!onlyInactive} onClick={() => setOnlyInactive(false)}
           className={!onlyInactive ? 'btn' : 'btn-secondary'}>
