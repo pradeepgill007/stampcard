@@ -31,9 +31,6 @@ export default function CustomersPage() {
           className={onlyInactive ? 'btn' : 'btn-secondary'}>
           {t('inactive30')}
         </button>
-        <Link href={`/join/${shop.id}?owner=1`} className="btn ml-auto">
-          + {t('addCustomer')}
-        </Link>
       </div>
       <ul className="flex flex-col divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white">
         {shown.length === 0 && <li className="p-3">{t('noResults')}</li>}
