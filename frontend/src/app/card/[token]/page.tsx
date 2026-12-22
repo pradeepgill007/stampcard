@@ -123,15 +123,6 @@ export default function CardPage() {
         {card.optIn && !card.unsubscribed && card.hasEmail && !card.emailConfirmed && (
           <p className="text-sm text-zinc-600">{t('confirmPending')}</p>
         )}
-        {card.optIn && !card.unsubscribed && (
-          <button
-            type="button"
-            className="self-center text-sm link"
-            onClick={() => confirm(t('stopOffersConfirm')) && unsubscribe()}
-          >
-            {t('stopOffers')}
-          </button>
-        )}
         <button
           type="button"
           onClick={deleteCard}
