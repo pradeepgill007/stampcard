@@ -98,8 +98,8 @@ export function LegalFooter() {
   const t = useT();
   return (
     <footer className="mt-auto flex justify-center gap-4 p-4 text-sm text-zinc-600">
-      <Link href="/impressum" className="link">{t('impressum')}</Link>
-      <Link href="/datenschutz" className="link">{t('privacy')}</Link>
+      <Link href="/impressum" className="text-primary hover:text-primary-dark">{t('impressum')}</Link>
+      <Link href="/datenschutz" className="text-primary hover:text-primary-dark">{t('privacy')}</Link>
     </footer>
   );
 }
