@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useLang, useT } from '@/lib/i18n';
+import { MonthStats, type Stats } from '@/lib/MonthStats';
 import { dateTime } from '@/lib/time';
 import { useApi } from '@/lib/useApi';
 
@@ -20,6 +21,7 @@ export default function OffersPage() {
   const { lang } = useLang();
   const { data: offers, reload } = useApi<Offer[]>('/owner/offers');
   const { data: reach } = useApi<{ all: number; inactive: number }>('/owner/offers/reach');
+  const { data: stats } = useApi<Stats>('/owner/stats');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,6 +51,7 @@ export default function OffersPage() {
 
   return (
     <main className="flex flex-col gap-4">
+      {stats && <MonthStats stats={stats} />}
       <form key={formKey} action={send} className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm">
         <h2 className="font-semibold">{t('newOffer')}</h2>
         <label className="flex flex-col gap-1">

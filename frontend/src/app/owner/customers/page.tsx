@@ -3,12 +3,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useLang, useT } from '@/lib/i18n';
+import { MonthStats, type Stats } from '@/lib/MonthStats';
 import { ago, isInactive } from '@/lib/time';
 import type { OwnerCard, Shop } from '@/lib/types';
 import { stampsNeeded } from '@/lib/ui';
 import { useApi } from '@/lib/useApi';
-
-type Stats = { stamps: number; rewards: number; newCustomers: number; customers: number };
 
 export default function CustomersPage() {
   const t = useT();
@@ -23,10 +22,7 @@ export default function CustomersPage() {
 
   return (
     <main className="flex flex-col gap-4">
-      <p className="rounded-lg bg-white p-4 text-sm shadow-sm">
-        <span className="font-medium">{t('statsMonth')}:</span> {stats.stamps} {t('statStamps')} ·{' '}
-        {stats.rewards} {t('statRewards')} · {stats.newCustomers} {t('statNew')}
-      </p>
+      <MonthStats stats={stats} />
       <div className="flex gap-2 text-sm">
         <button type="button" aria-pressed={!onlyInactive} onClick={() => setOnlyInactive(false)}
           className={!onlyInactive ? 'btn' : 'btn-secondary'}>
