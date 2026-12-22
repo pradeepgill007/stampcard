@@ -114,6 +114,34 @@ async function cached(key: string, render: () => Promise<Buffer>) {
   return png;
 }
 
+/**
+ * Home-screen icon: the shop's logo on white (iOS wants it opaque), or, without
+ * a logo, the shop's stamp icon on its brand colour. No text, so no fonts needed.
+ */
+export async function renderAppIcon(px: number, shop: { color: string; stampIcon?: string | null }, logo?: Buffer) {
+  let bg = '#ffffff';
+  let art: Buffer | undefined;
+  if (logo) {
+    const side = Math.round(px * 0.8);
+    art = await sharp(logo)
+      .resize(side, side, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .png()
+      .toBuffer()
+      .catch(() => undefined); // broken upload: fall back to the colour tile
+  }
+  if (!art) {
+    bg = shop.color;
+    art = await icon(ICON_KEYS.has(shop.stampIcon ?? '') ? shop.stampIcon! : 'gift', Math.round(px * 0.6));
+  }
+  const tile = await sharp({ create: { width: px, height: px, channels: 3, background: bg } })
+    .composite([{ input: art, gravity: 'center' }])
+    .png()
+    .toBuffer();
+  return sharp(tile).removeAlpha().png().toBuffer(); // composite adds alpha back; iOS blackens it
+}
+
+const ICON_FILE = /^(180|192|512)\.png$/; // 180: iPhone, 192/512: Android
+
 const FILE = /^(-?\d{1,6})\.png$/;
 const send = (res: Response, png: Buffer, maxAge = 86400) =>
   res.type('image/png').set('Cache-Control', `public, max-age=${maxAge}`).send(png);
@@ -145,6 +173,41 @@ export class StripController {
       stampIcon: shop.stampIcon ?? '',
       rewardIcon: shop.rewardIcon ?? '',
     })));
+  }
+
+  /** Home-screen icon. `?v=` (shop.updatedAt) busts caches after a logo change. */
+  @Get('shops/:id/icon/:file')
+  async appIcon(
+    @Param('id', { schema: ObjectIdParam }) id: string,
+    @Param('file') file: string,
+    @Res() res: Response,
+  ) {
+    const m = ICON_FILE.exec(file);
+    if (!m) throw new BadRequestException();
+    const shop = await this.shops.findById(id, { color: 1, stampIcon: 1, logo: 1, updatedAt: 1 });
+    if (!shop) throw new NotFoundException();
+    const px = Number(m[1]);
+    send(res, await cached(`${id}:${shop.updatedAt.getTime()}:icon${px}`, () =>
+      renderAppIcon(px, shop, shop.logo?.data ?? undefined)));
+  }
+
+  /**
+   * Web-app manifest for a shop's card pages: "Add to Home Screen" gets the shop's
+   * name and logo. No start_url: the icon opens the page it was added from, the customer's card.
+   */
+  @Get('shops/:id/manifest.webmanifest')
+  async manifest(@Param('id', { schema: ObjectIdParam }) id: string, @Res() res: Response) {
+    const shop = await this.shops.findById(id, { name: 1, color: 1, updatedAt: 1 });
+    if (!shop) throw new NotFoundException();
+    const v = shop.updatedAt.getTime();
+    res.type('application/manifest+json').set('Cache-Control', 'public, max-age=300').send(JSON.stringify({
+      name: shop.name,
+      short_name: shop.name,
+      display: 'standalone',
+      background_color: '#fafafa',
+      theme_color: shop.color,
+      icons: [192, 512].map((s) => ({ src: `/api/shops/${id}/icon/${s}.png?v=${v}`, sizes: `${s}x${s}`, type: 'image/png' })),
+    }));
   }
 
   /** Sample for the admin gallery: template defaults, 6 of 9 stamps. */

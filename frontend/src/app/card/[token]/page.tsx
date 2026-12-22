@@ -84,6 +84,11 @@ export default function CardPage() {
   const { shop } = card;
   return (
     <>
+      {/* Home screen: shop name and logo as the app (React puts these in <head>). Also what
+          lets iPhones turn on offer notifications. ?v= follows the shop's last change. */}
+      <link rel="manifest" href={`/api/shops/${shop.id}/manifest.webmanifest`} />
+      <link rel="apple-touch-icon" href={`/api/shops/${shop.id}/icon/180.png?v=${shop.stripVersion}`} />
+      <meta name="apple-mobile-web-app-title" content={shop.name} />
       <main className="mx-auto mt-6 flex w-full max-w-sm flex-col gap-6">
         <div className="flex justify-end">
           <LangSwitch onChange={(lang) => api(`/cards/${token}`, { method: 'PATCH', body: { lang } })} />
