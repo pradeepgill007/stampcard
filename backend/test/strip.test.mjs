@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import sharp from 'sharp';
-import { renderStrip, slotLayout } from '../dist/strip.js';
+import { renderStrip, slotLayout } from '../test-dist/strip.js';
 
 const base = { template: 'cafe', color: '#6f4a33', slots: 10, stamps: 3, stampShape: 'circle', stampIcon: 'coffee', rewardIcon: 'gift' };
 const rows = (l) => new Set(l.positions.map((p) => p.y)).size;
@@ -48,6 +48,6 @@ test('stamps beyond the card are clamped', async () => {
 });
 
 test('every template renders', async () => {
-  const { TEMPLATES } = await import('../dist/templates.js');
+  const { TEMPLATES } = await import('../test-dist/templates.js');
   for (const t of TEMPLATES) await renderStrip({ ...base, template: t.key });
 });
