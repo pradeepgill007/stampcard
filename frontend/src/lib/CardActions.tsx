@@ -5,6 +5,7 @@ import { api, ApiError } from './api';
 import { useT } from './i18n';
 import { QrCode } from './qr';
 import type { CardView } from './types';
+import { useApi } from './useApi';
 
 const UNDO_MS = 10 * 60_000;
 
@@ -15,7 +16,7 @@ export function errorText(e: unknown, t: ReturnType<typeof useT>) {
   return t('somethingWrong');
 }
 
-/** Stamp / reward / undo / card link for one card. Shared by the stamp screen and customer page. */
+/** Stamp / reward / undo and the card-link QR for one card. Shared by the stamp screen and customer page. */
 export function CardActions({
   view,
   onChange,
@@ -30,7 +31,8 @@ export function CardActions({
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [undo, setUndo] = useState<{ id: string; until: number } | null>(null);
-  const [link, setLink] = useState('');
+  // Always shown: the customer scans it to (re)open their card on their own phone.
+  const { data: link } = useApi<{ token: string }>(`/owner/cards/${card.id}/link`);
   const [busy, setBusy] = useState(false);
 
   // Hide the undo button when its 10 minutes are up.
@@ -46,7 +48,6 @@ export function CardActions({
       const v = await api<CardView>(path, { method: 'POST', body });
       setMessage(msg);
       setError('');
-      setLink('');
       setUndo(v.lastEvent ? { id: v.lastEvent.id, until: Date.now() + UNDO_MS } : null);
       onChange(v);
     } catch (e) {
@@ -54,11 +55,6 @@ export function CardActions({
       setError(errorText(e, t));
     }
     setBusy(false);
-  }
-
-  async function showLink() {
-    const { token } = await api<{ token: string }>(`/owner/cards/${card.id}/link`);
-    setLink(`${window.location.origin}/card/${token}`);
   }
 
   return (
@@ -83,16 +79,11 @@ export function CardActions({
         </button>
       )}
 
-      {link ? (
+      {link && (
         <div className="flex flex-col items-center gap-2 border-t border-zinc-200 pt-4">
-          <QrCode value={link} className="w-56" />
+          <QrCode value={`${window.location.origin}/card/${link.token}`} className="w-56" />
           <p className="text-center text-sm text-zinc-600">{t('showLinkHint')}</p>
-          <button type="button" className="text-sm link" onClick={() => setLink('')}>{t('close')}</button>
         </div>
-      ) : (
-        <button type="button" className="text-sm link" onClick={showLink}>
-          {t('showLink')}
-        </button>
       )}
     </>
   );
