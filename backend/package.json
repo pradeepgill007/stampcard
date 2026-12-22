@@ -12,7 +12,8 @@
     "start:dev": "nest start --watch --env-file .env",
     "start:debug": "nest start --debug --watch --env-file .env",
     "start:prod": "node dist/main",
-    "lint": "oxlint --type-aware src/"
+    "lint": "oxlint --type-aware src/",
+    "test": "nest build && node --test 'test/*.test.mjs'"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
