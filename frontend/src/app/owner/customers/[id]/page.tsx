@@ -30,7 +30,7 @@ export default function CustomerPage() {
 
   return (
     <main className="flex flex-col gap-4">
-      <Link href="/owner/customers" className="text-sm link">← {t('back')}</Link>
+      <Link href="/owner/customers" className="btn-secondary btn-sm self-start">← {t('back')}</Link>
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm">
         <div className="grid grid-cols-2 items-center gap-2">
           <p className="text-lg font-semibold break-words">{card.name}</p>

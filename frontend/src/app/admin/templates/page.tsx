@@ -15,7 +15,7 @@ export default function TemplatesPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
-      <Link href="/admin" className="text-sm link">← {t('back')}</Link>
+      <Link href="/admin" className="btn-secondary btn-sm self-start">← {t('back')}</Link>
       <h1 className="text-2xl font-semibold">{t('masterCards')}</h1>
       <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {templates?.map((x) => (

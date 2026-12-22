@@ -97,7 +97,7 @@ export default function ShopFormPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 p-6">
-      <Link href="/admin" className="text-sm link">
+      <Link href="/admin" className="btn-secondary btn-sm self-start">
         ← {t('back')}
       </Link>
       <h1 className="text-2xl font-semibold">{isNew ? t('newShop') : t('editShop')}</h1>

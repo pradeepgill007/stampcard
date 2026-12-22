@@ -37,10 +37,10 @@ export default function AdminPage() {
                 {s.slots} × · {s.reward} · {s.ownerEmail}
               </p>
             </div>
-            <Link href={`/admin/shops/${s.id}`} className="text-sm link">
+            <Link href={`/admin/shops/${s.id}`} className="btn-secondary btn-sm">
               {t('edit')}
             </Link>
-            <Link href={`/admin/shops/${s.id}/qr`} className="text-sm link">
+            <Link href={`/admin/shops/${s.id}/qr`} className="btn-secondary btn-sm">
               {t('joinQr')}
             </Link>
           </li>

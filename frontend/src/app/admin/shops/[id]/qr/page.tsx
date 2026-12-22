@@ -18,7 +18,7 @@ export default function JoinQrPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-col items-center gap-6 p-6 text-center">
       <div className="flex w-full justify-between print:hidden">
-        <Link href="/admin" className="text-sm link">← {t('back')}</Link>
+        <Link href="/admin" className="btn-secondary btn-sm">← {t('back')}</Link>
         <button type="button" className="btn" onClick={() => window.print()}>{t('print')}</button>
       </div>
       {shop.hasLogo && (
