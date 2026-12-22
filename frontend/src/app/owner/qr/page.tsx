@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { JoinPoster } from '@/lib/JoinPoster';
@@ -27,11 +28,15 @@ export default function OwnerJoinQrPage() {
 
   return (
     <main className="flex flex-col items-center gap-6 py-2">
-      <div className="flex gap-3 print:hidden">
+      <div className="flex flex-wrap justify-center gap-3 print:hidden">
         <button type="button" className="btn" onClick={() => window.print()}>{t('print')}</button>
         <button type="button" className="btn-secondary" onClick={copy}>
           {copied ? `✓ ${t('linkCopied')}` : t('copyLink')}
         </button>
+        {/* Same as on Customers: the join form, flagged so the owner's phone doesn't keep the card */}
+        <Link href={`/join/${shop.id}?owner=1`} className="btn-secondary">
+          + {t('addCustomer')}
+        </Link>
       </div>
       <JoinPoster shop={shop} />
     </main>
