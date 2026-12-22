@@ -1,5 +1,4 @@
 import {
-  Body,
   ConflictException,
   Controller,
   Get,
@@ -22,7 +21,7 @@ export const UNDO_WINDOW_MS = 10 * 60_000;
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function ownerCard(card: Card, shop: Shop, hasEvents?: boolean) {
+function ownerCard(card: Card, shop: Shop) {
   return {
     id: card._id.toString(),
     name: card.name,
@@ -33,7 +32,6 @@ function ownerCard(card: Card, shop: Shop, hasEvents?: boolean) {
     rewardReady: card.stamps >= stampsNeeded(shop),
     lastVisitAt: card.lastVisitAt,
     createdAt: (card as Card & { createdAt: Date }).createdAt,
-    ...(hasEvents === undefined ? {} : { canCarryOver: !hasEvents }),
   };
 }
 
@@ -64,10 +62,9 @@ export class OwnerController {
     return this.view(card, shop, lastEvent);
   }
 
-  private async view(card: Card, shop: Shop, lastEvent?: Event | null) {
-    const hasEvents = !!(await this.events.exists({ cardId: card._id, undoneAt: null }));
+  private view(card: Card, shop: Shop, lastEvent?: Event | null) {
     return {
-      card: ownerCard(card, shop, hasEvents),
+      card: ownerCard(card, shop),
       lastEvent: lastEvent
         ? { id: lastEvent._id.toString(), type: lastEvent.type }
         : null,
@@ -144,7 +141,7 @@ export class OwnerController {
       .sort({ createdAt: -1 })
       .limit(100);
     return {
-      ...(await this.view(card, await this.shop(shopId))),
+      ...this.view(card, await this.shop(shopId)),
       history: history.map((e) => ({
         id: e._id.toString(),
         type: e.type,
@@ -215,31 +212,6 @@ export class OwnerController {
     return this.changed((await this.cards.findById(id))!, shop, event);
   }
 
-  /** Paper card carried over: once, on a card that has never been stamped. */
-  @Post('cards/:id/carryover')
-  async carryover(
-    @ShopId() shopId: Types.ObjectId,
-    @Param('id', { schema: ObjectIdParam }) id: string,
-    @Body({ schema: z.object({ count: z.number().int().min(1) }) })
-    { count }: { count: number },
-  ) {
-    const shop = await this.shop(shopId);
-    if (count > shop.slots - 1) throw new ConflictException({ code: 'too_many' });
-    const card = await this.card(shopId, id);
-    if (await this.events.exists({ cardId: card._id, undoneAt: null })) {
-      throw new ConflictException({ code: 'already_used' });
-    }
-    card.stamps = count;
-    await card.save();
-    const event = await this.events.create({
-      shopId,
-      cardId: card._id,
-      type: 'carryover',
-      count,
-    });
-    return this.changed(card, shop, event);
-  }
-
   /** Undo the card's latest action, within 10 minutes. */
   @Post('events/:id/undo')
   async undo(
@@ -266,8 +238,6 @@ export class OwnerController {
     } else if (event.type === 'reward') {
       card.stamps = event.count;
       card.rewards = Math.max(0, card.rewards - 1);
-    } else {
-      card.stamps = 0;
     }
     await card.save();
     event.undoneAt = new Date();

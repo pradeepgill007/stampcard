@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
 import { useT } from './i18n';
 import { QrCode } from './qr';
-import type { CardView, Shop } from './types';
+import type { CardView } from './types';
 
 const UNDO_MS = 10 * 60_000;
 
@@ -15,15 +15,13 @@ export function errorText(e: unknown, t: ReturnType<typeof useT>) {
   return t('somethingWrong');
 }
 
-/** Stamp / reward / undo / carry-over / card link for one card. Shared by the stamp screen and customer page. */
+/** Stamp / reward / undo / card link for one card. Shared by the stamp screen and customer page. */
 export function CardActions({
   view,
-  shop,
   onChange,
   children,
 }: {
   view: CardView;
-  shop: Shop;
   onChange: (v: CardView) => void;
   children?: React.ReactNode; // shown right below the stamp/reward button
 }) {
@@ -83,19 +81,6 @@ export function CardActions({
         <button type="button" disabled={busy} className="btn-secondary" onClick={() => act(`/owner/events/${undo.id}/undo`, t('undone'))}>
           ↩ {t('undo')}
         </button>
-      )}
-
-      {card.canCarryOver && (
-        <form
-          action={(f) => act(`/owner/cards/${card.id}/carryover`, t('carryOverDone'), { count: Number(f.get('count')) })}
-          className="flex flex-col gap-2 border-t border-zinc-200 pt-4"
-        >
-          <label htmlFor="count" className="text-sm">{t('carryOver')}</label>
-          <div className="flex gap-2">
-            <input id="count" name="count" type="number" min={1} max={shop.slots - 1} required className="input w-24" />
-            <button className="btn-secondary">{t('apply')}</button>
-          </div>
-        </form>
       )}
 
       {link ? (

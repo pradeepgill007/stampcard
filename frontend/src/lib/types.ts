@@ -49,7 +49,6 @@ export type OwnerCard = {
   rewardReady: boolean;
   lastVisitAt?: string;
   createdAt: string;
-  canCarryOver?: boolean;
 };
 
 export type CardView = {

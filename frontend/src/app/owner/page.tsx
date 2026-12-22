@@ -102,7 +102,7 @@ export default function StampScreen() {
           <p className="text-sm text-zinc-600">
             {card.stamps} / {stampsNeeded(shop)} · {t('rewardsEarned')}: {card.rewards}
           </p>
-          <CardActions key={card.id} view={view} shop={shop} onChange={setView} />
+          <CardActions key={card.id} view={view} onChange={setView} />
         </section>
       )}
     </main>

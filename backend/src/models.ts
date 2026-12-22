@@ -71,7 +71,7 @@ export const EventSchema = new Schema(
     shopId: { type: Schema.Types.ObjectId, required: true },
     cardId: { type: Schema.Types.ObjectId, required: true, index: true },
     type: { type: String, enum: ['stamp', 'reward', 'carryover'], required: true },
-    // stamp: 1. carryover: stamps carried over. reward: stamps on the card before reset.
+    // stamp: 1. reward: stamps on the card before reset. carryover: paper-card import (feature removed; kept so old history still loads).
     count: { type: Number, default: 1 },
     undoneAt: Date,
   },
