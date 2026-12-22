@@ -98,17 +98,9 @@ export default function CardPage() {
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm">
           <p className="font-medium">{card.name}</p>
           <StampGrid stamps={card.stamps} shop={shop} />
-          <p className="text-sm text-zinc-600">
-            {Math.min(card.stamps, shop.slots)} / {shop.slots} {t('stampsOf')} → {shop.reward}
-          </p>
           {card.rewardReady && (
             <p className="rounded-lg p-3 font-medium text-white" style={{ background: shop.color }}>
               🎁 {t('rewardReady')}
-            </p>
-          )}
-          {card.rewards > 0 && (
-            <p className="text-sm text-zinc-600">
-              {t('rewardsEarned')}: {card.rewards}
             </p>
           )}
         </section>

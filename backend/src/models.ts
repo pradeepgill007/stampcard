@@ -4,8 +4,16 @@ export const ShopSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
     color: { type: String, required: true, default: '#1976d2' },
-    slots: { type: Number, required: true, min: 10, max: 12 },
+    slots: { type: Number, required: true, min: 4, max: 18 },
     reward: { type: String, required: true, trim: true },
+    stampShape: {
+      type: String,
+      enum: ['circle', 'square', 'rounded'],
+      default: 'circle',
+    },
+    // Icon keys (e.g. 'coffee'); the frontend maps them to emojis. '' = none.
+    stampIcon: { type: String, default: '' },
+    rewardIcon: { type: String, default: '' }, // shown on the last slot
     logo: { data: Buffer, contentType: String },
     ownerEmail: {
       type: String,
@@ -19,6 +27,9 @@ export const ShopSchema = new Schema(
   { timestamps: true },
 );
 export type Shop = InferSchemaType<typeof ShopSchema> & { _id: Types.ObjectId };
+
+/** The last slot is the reward, so the reward unlocks one stamp before the card is full. */
+export const stampsNeeded = (shop: { slots: number }) => shop.slots - 1;
 
 // One customer at one shop. A customer at two shops has two cards.
 export const CardSchema = new Schema(

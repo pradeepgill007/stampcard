@@ -4,6 +4,9 @@ export type Shop = {
   color: string;
   slots: number;
   reward: string;
+  stampShape: 'circle' | 'square' | 'rounded';
+  stampIcon: string;
+  rewardIcon: string;
   hasLogo: boolean;
   joinUrl: string;
   ownerEmail?: string;

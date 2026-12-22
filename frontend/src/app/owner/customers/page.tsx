@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useLang, useT } from '@/lib/i18n';
 import { ago, isInactive } from '@/lib/time';
 import type { OwnerCard, Shop } from '@/lib/types';
+import { stampsNeeded } from '@/lib/ui';
 import { useApi } from '@/lib/useApi';
 
 type Stats = { stamps: number; rewards: number; newCustomers: number; customers: number };
@@ -35,6 +36,9 @@ export default function CustomersPage() {
           className={onlyInactive ? 'btn' : 'btn-secondary'}>
           {t('inactive30')}
         </button>
+        <Link href={`/join/${shop.id}?owner=1`} className="btn ml-auto">
+          + {t('addCustomer')}
+        </Link>
       </div>
       <ul className="flex flex-col divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white">
         {shown.length === 0 && <li className="p-3">{t('noResults')}</li>}
@@ -43,7 +47,7 @@ export default function CustomersPage() {
             <Link href={`/owner/customers/${c.id}`} className="flex items-center gap-3 p-3">
               <span className="flex-1 font-medium">{c.name}</span>
               <span className="text-sm" style={{ color: shop.color }}>
-                {c.rewardReady ? '🎁' : `${c.stamps}/${shop.slots}`}
+                {c.rewardReady ? '🎁' : `${c.stamps}/${stampsNeeded(shop)}`}
               </span>
               <span className="w-28 text-right text-sm text-zinc-600">
                 {ago(c.lastVisitAt, lang, t('never'))}

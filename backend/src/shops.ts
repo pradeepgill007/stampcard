@@ -24,8 +24,12 @@ export const ObjectIdParam = z.string().refine(isValidObjectId);
 const ShopFields = z.object({
   name: z.string().trim().min(1).max(80),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  slots: z.number().int().min(10).max(12),
+  slots: z.number().int().min(4).max(18),
   reward: z.string().trim().min(1).max(120),
+  stampShape: z.enum(['circle', 'square', 'rounded']),
+  // icon keys like 'coffee' (frontend maps key -> emoji), '' for none
+  stampIcon: z.string().regex(/^[a-z-]{0,20}$/),
+  rewardIcon: z.string().regex(/^[a-z-]{0,20}$/),
   ownerEmail: z.string().trim().toLowerCase().email(),
 });
 const CreateShop = ShopFields.extend({ ownerPassword: z.string().min(8).max(200) });
@@ -48,6 +52,9 @@ export function publicShop(s: Shop) {
     color: s.color,
     slots: s.slots,
     reward: s.reward,
+    stampShape: s.stampShape ?? 'circle',
+    stampIcon: s.stampIcon ?? '',
+    rewardIcon: s.rewardIcon ?? '',
     hasLogo: !!s.logo?.data,
     joinUrl: appUrl(`/join/${s._id.toString()}`),
   };

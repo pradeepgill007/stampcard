@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, type Key } from '@/lib/i18n';
 import type { Shop } from '@/lib/types';
+import { ICON_GROUPS } from '@/lib/ui';
 import { useApi } from '@/lib/useApi';
 
 const MAX_LOGO_BYTES = 200_000;
@@ -47,6 +48,9 @@ export default function ShopFormPage() {
       color: form.get('color'),
       slots: Number(form.get('slots')),
       reward: form.get('reward'),
+      stampShape: form.get('stampShape'),
+      stampIcon: form.get('stampIcon'),
+      rewardIcon: form.get('rewardIcon'),
       ownerEmail: form.get('ownerEmail'),
       ...(password ? { ownerPassword: password } : {}),
     };
@@ -89,7 +93,7 @@ export default function ShopFormPage() {
         <label className="flex flex-col gap-1">
           {t('slots')}
           <select name="slots" defaultValue={shop?.slots ?? 10} className="input">
-            {[10, 11, 12].map((n) => (
+            {Array.from({ length: 15 }, (_, i) => i + 4).map((n) => (
               <option key={n}>{n}</option>
             ))}
           </select>
@@ -98,6 +102,29 @@ export default function ShopFormPage() {
           {t('reward')}
           <input name="reward" required maxLength={120} defaultValue={shop?.reward} className="input" />
         </label>
+        <label className="flex flex-col gap-1">
+          {t('stampShape')}
+          <select name="stampShape" defaultValue={shop?.stampShape ?? 'circle'} className="input">
+            {(['circle', 'rounded', 'square'] as const).map((s) => (
+              <option key={s} value={s}>{t(s)}</option>
+            ))}
+          </select>
+        </label>
+        {(['stampIcon', 'rewardIcon'] as const).map((field) => (
+          <label key={field} className="flex flex-col gap-1">
+            {t(field)}
+            <select name={field} defaultValue={shop?.[field] ?? ''} className="input">
+              <option value="">{t('noIcon')}</option>
+              {Object.entries(ICON_GROUPS).map(([group, icons]) => (
+                <optgroup key={group} label={t(group as Key)}>
+                  {Object.entries(icons).map(([key, emoji]) => (
+                    <option key={key} value={key}>{emoji} {key.replace('-', ' ')}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        ))}
         <label className="flex flex-col gap-1">
           {t('logo')}
           <input name="logo" type="file" accept="image/png,image/jpeg,image/webp" />

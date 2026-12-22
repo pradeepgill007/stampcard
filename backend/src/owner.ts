@@ -12,12 +12,12 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model, Types } from 'mongoose';
 import { z } from 'zod';
 import { Auth, ShopId } from './auth.js';
-import type { Card, Event, Shop } from './models.js';
+import { stampsNeeded, type Card, type Event, type Shop } from './models.js';
 import { normalizePhone } from './phone.js';
 import { ObjectIdParam, publicShop } from './shops.js';
 import { syncCard } from './wallet.js';
 
-export const STAMP_GAP_MS = 30_000;
+export const STAMP_GAP_MS = 5_000;
 export const UNDO_WINDOW_MS = 10 * 60_000;
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -30,7 +30,7 @@ function ownerCard(card: Card, shop: Shop, hasEvents?: boolean) {
     email: card.email,
     stamps: card.stamps,
     rewards: card.rewards,
-    rewardReady: card.stamps >= shop.slots,
+    rewardReady: card.stamps >= stampsNeeded(shop),
     lastVisitAt: card.lastVisitAt,
     createdAt: (card as Card & { createdAt: Date }).createdAt,
     ...(hasEvents === undefined ? {} : { canCarryOver: !hasEvents }),
@@ -167,7 +167,7 @@ export class OwnerController {
       {
         _id: id,
         shopId,
-        stamps: { $lt: shop.slots },
+        stamps: { $lt: stampsNeeded(shop) },
         $or: [
           { lastStampAt: null },
           { lastStampAt: { $lte: new Date(now.getTime() - STAMP_GAP_MS) } },
@@ -178,7 +178,7 @@ export class OwnerController {
     );
     if (!card) {
       const current = await this.card(shopId, id);
-      if (current.stamps >= shop.slots) {
+      if (current.stamps >= stampsNeeded(shop)) {
         throw new ConflictException({ code: 'reward_ready' });
       }
       const waitMs =
@@ -199,7 +199,7 @@ export class OwnerController {
   ) {
     const shop = await this.shop(shopId);
     const before = await this.cards.findOneAndUpdate(
-      { _id: id, shopId, stamps: { $gte: shop.slots } },
+      { _id: id, shopId, stamps: { $gte: stampsNeeded(shop) } },
       { stamps: 0, $inc: { rewards: 1 }, lastVisitAt: new Date() },
     );
     if (!before) {

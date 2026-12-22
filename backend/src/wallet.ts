@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { createSign } from 'node:crypto';
 import { appUrl } from './mail.js';
-import type { Card, Shop } from './models.js';
+import { stampsNeeded, type Card, type Shop } from './models.js';
 
 /**
  * Google Wallet loyalty passes: one class per shop, one object per card.
@@ -94,7 +94,8 @@ function classResource(shop: Shop) {
 
 function objectResource(card: Card, shop: Shop) {
   const de = card.lang === 'de';
-  const stamps = Math.min(card.stamps, shop.slots);
+  const needed = stampsNeeded(shop);
+  const stamps = Math.min(card.stamps, needed);
   return {
     id: objectId(card),
     classId: classId(shop),
@@ -102,7 +103,7 @@ function objectResource(card: Card, shop: Shop) {
     accountName: card.name,
     loyaltyPoints: {
       label: de ? 'Stempel' : 'Stamps',
-      balance: { string: `${stamps}/${shop.slots}` },
+      balance: { string: `${stamps}/${needed}` },
     },
     barcode: { type: 'QR_CODE', value: card.scanCode },
     textModulesData: [
@@ -110,7 +111,7 @@ function objectResource(card: Card, shop: Shop) {
         id: 'reward',
         header: de ? 'Prämie' : 'Reward',
         body:
-          card.stamps >= shop.slots
+          card.stamps >= needed
             ? `🎁 ${de ? 'Bereit!' : 'Ready!'} ${shop.reward}`
             : shop.reward,
       },

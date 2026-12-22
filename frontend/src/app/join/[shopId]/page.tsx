@@ -42,6 +42,9 @@ function FieldError({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
+// Opened from the owner's "+ Add customer" button: the owner's phone must not keep the card.
+const byOwner = () => new URLSearchParams(window.location.search).has('owner');
+
 const invalidClass = (bad: boolean) => (bad ? 'border-red-600 focus:border-red-600 focus:ring-red-600' : '');
 
 export default function JoinPage() {
@@ -61,7 +64,7 @@ export default function JoinPage() {
   // Same phone already joined this shop: go straight to the card.
   useEffect(() => {
     const token = localStorage.getItem(`card:${shopId}`);
-    if (token) router.replace(`/card/${token}`);
+    if (token && !byOwner()) router.replace(`/card/${token}`);
   }, [shopId, router]);
 
   if (loadError) return <p className="p-6">{t('notFound')}</p>;
@@ -87,6 +90,7 @@ export default function JoinPage() {
           optIn: form.get('optIn') === 'on',
         },
       });
+      if (byOwner()) return router.push('/owner/customers');
       localStorage.setItem(`card:${shopId}`, token);
       router.push(`/card/${token}`);
     } catch (e) {

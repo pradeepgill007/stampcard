@@ -16,7 +16,7 @@ import type { Model } from 'mongoose';
 import { z } from 'zod';
 import { randomToken } from './auth.js';
 import { appUrl, sendMail } from './mail.js';
-import type { Card, Event, Shop } from './models.js';
+import { stampsNeeded, type Card, type Event, type Shop } from './models.js';
 import { normalizePhone } from './phone.js';
 import { deactivateCard, saveUrl, syncCard, walletAvailable } from './wallet.js';
 import { ObjectIdParam, publicShop } from './shops.js';
@@ -45,7 +45,7 @@ export function publicCard(card: Card, shop: Shop) {
     name: card.name,
     stamps: card.stamps,
     rewards: card.rewards,
-    rewardReady: card.stamps >= shop.slots,
+    rewardReady: card.stamps >= stampsNeeded(shop),
     scanCode: card.scanCode,
     lang: card.lang,
     hasEmail: !!card.email,
