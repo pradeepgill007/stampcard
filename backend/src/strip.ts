@@ -47,7 +47,11 @@ export function slotLayout(slots: number) {
 const icons = new Map<string, Promise<Buffer>>();
 function icon(key: string, px: number) {
   const id = `${key}@${px}`;
-  if (!icons.has(id)) icons.set(id, sharp(fileURLToPath(new URL(`stamps/${key}.png`, ASSETS))).resize(px, px).png().toBuffer());
+  if (!icons.has(id)) {
+    const p = sharp(fileURLToPath(new URL(`stamps/${key}.png`, ASSETS))).resize(px, px).png().toBuffer();
+    p.catch(() => icons.delete(id)); // a failed load is retried next time
+    icons.set(id, p);
+  }
   return icons.get(id)!;
 }
 
@@ -96,7 +100,7 @@ export async function renderStrip(i: StripInput): Promise<Buffer> {
 
   return background(i)
     .composite([{ input: Buffer.from(overlay) }, ...marks])
-    .png()
+    .png({ palette: true, quality: 90, effort: 7 })
     .toBuffer();
 }
 
@@ -112,7 +116,7 @@ async function cached(key: string, render: () => Promise<Buffer>) {
   return png;
 }
 
-const FILE = /^(\d{1,3})\.png$/;
+const FILE = /^(-?\d{1,6})\.png$/;
 const send = (res: Response, png: Buffer) =>
   res.type('image/png').set('Cache-Control', 'public, max-age=86400').send(png);
 
@@ -132,7 +136,7 @@ export class StripController {
     const shop = await this.shops.findById(id, { logo: 0, ownerPasswordHash: 0 });
     if (!shop) throw new NotFoundException();
     // Keyed by the shop's version, not the request's ?v=, so a random v can't force renders.
-    const stamps = Math.min(Number(m[1]), shop.slots - 1);
+    const stamps = Math.max(0, Math.min(Number(m[1]), shop.slots - 1));
     const key = `${id}:${shop.updatedAt.getTime()}:${stamps}`;
     send(res, await cached(key, () => renderStrip({
       template: shop.template ?? '',

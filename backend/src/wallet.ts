@@ -87,7 +87,7 @@ function classResource(shop: Shop) {
     programLogo: {
       sourceUri: { uri: appUrl(`/api/shops/${shop._id.toString()}/logo`) },
     },
-    hexBackgroundColor: shop.template ? lookOf(shop).body : shop.color,
+    hexBackgroundColor: lookOf(shop).body, // same as the web card
     reviewStatus: 'UNDER_REVIEW',
     countryCode: 'DE',
   };

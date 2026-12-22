@@ -46,6 +46,7 @@ export function StampCard({
   stamps,
   needed,
   stripSrc,
+  heading: Heading = 'h2',
   children,
 }: {
   name: string;
@@ -54,6 +55,7 @@ export function StampCard({
   stamps: number;
   needed: number;
   stripSrc: string;
+  heading?: 'h1' | 'h2';
   children?: ReactNode;
 }) {
   const t = useT();
@@ -76,7 +78,7 @@ export function StampCard({
               {name.charAt(0)}
             </span>
           )}
-          <h1 className={`text-xl leading-tight break-words ${fontClass(look.font)}`}>{name}</h1>
+          <Heading className={`text-xl leading-tight break-words ${fontClass(look.font)}`}>{name}</Heading>
         </div>
         <div className="shrink-0 text-right">
           <p className="text-[10px] font-bold tracking-widest" style={{ color: look.muted }}>{t('stampsLabel')}</p>

@@ -101,8 +101,15 @@ export default function ShopFormPage() {
         ← {t('back')}
       </Link>
       <h1 className="text-2xl font-semibold">{isNew ? t('newShop') : t('editShop')}</h1>
-      <form ref={formRef} action={submit} className="flex flex-col gap-4">
-        <fieldset className="flex flex-col gap-2">
+      <form
+        ref={formRef}
+        // onSubmit, not action: a form action resets every field when it ends, losing edits after an error
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit(new FormData(e.currentTarget));
+        }}
+        className="flex flex-col gap-4">
+        <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-1">{t('masterCard')}</legend>
           <p className="text-sm text-zinc-600">{t('masterCardHint')}</p>
           <input type="hidden" name="template" value={template} />

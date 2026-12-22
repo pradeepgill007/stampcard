@@ -101,6 +101,7 @@ export default function CardPage() {
           stamps={card.stamps}
           needed={stampsNeeded(shop)}
           stripSrc={stripUrl(shop, card.stamps)}
+          heading="h1"
         >
           <p className="self-stretch text-center font-medium">{card.name}</p>
           {card.rewardReady && (
