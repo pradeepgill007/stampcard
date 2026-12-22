@@ -13,6 +13,7 @@ type Offer = {
   audience: 'all' | 'inactive';
   emailCount: number;
   walletCount: number;
+  pushCount: number;
   createdAt: string;
 };
 
@@ -31,13 +32,14 @@ export default function OffersPage() {
     setBusy(true);
     setError('');
     try {
-      const { emailCount, walletCount } = await api<{ emailCount: number; walletCount: number }>(
+      const { emailCount, walletCount, pushCount } = await api<{ emailCount: number; walletCount: number; pushCount: number }>(
         '/owner/offers',
         { body: { message: form.get('message'), audience: form.get('audience') } },
       );
       setNotice(
         t('offerSent').replace('{n}', String(emailCount)) +
-          (walletCount ? ` + ${walletCount} Google Wallet.` : ''),
+          (walletCount ? ` + ${walletCount} Google Wallet` : '') +
+          (pushCount ? ` + ${pushCount} ${t('phones')}` : ''),
       );
       setFormKey((k) => k + 1); // clear the form
       reload();
@@ -84,6 +86,7 @@ export default function OffersPage() {
               {dateTime(o.createdAt, lang)} · {o.audience === 'all' ? t('allCustomers') : t('inactive30')} ·{' '}
               {o.emailCount} {t('emails')}
               {o.walletCount > 0 && ` · ${o.walletCount} Google Wallet`}
+              {o.pushCount > 0 && ` · ${o.pushCount} ${t('phones')}`}
             </p>
           </li>
         ))}

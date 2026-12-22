@@ -4,6 +4,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { LangSwitch, useLang, useT } from '@/lib/i18n';
+import { PushButton } from '@/lib/PushButton';
 import { QrCode } from '@/lib/qr';
 import type { CustomerCard } from '@/lib/types';
 import { LegalFooter, StampCard, stampsNeeded, stripUrl } from '@/lib/ui';
@@ -119,6 +120,7 @@ export default function CardPage() {
             {t('addToWallet')}
           </button>
         )}
+        {card.pushKey && card.optIn && !card.unsubscribed && <PushButton token={token} vapidKey={card.pushKey} />}
         <p className="text-sm text-zinc-600">{t('saveCardHint')}</p>
         <button
           type="button"

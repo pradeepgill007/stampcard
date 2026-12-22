@@ -14,6 +14,8 @@ import { z } from 'zod';
 import { Auth, ShopId } from './auth.js';
 import { appUrl, sendMail } from './mail.js';
 import type { Card, Offer, Outbox, Shop } from './models.js';
+import type { PushSub } from './push.js';
+import { push, pushKey } from './push.js';
 import { sendMessage, walletEnabled } from './wallet.js';
 
 // Gmail allows ~500 mails/day per account. Offers get 400; the rest is left
@@ -102,6 +104,27 @@ export class OffersController {
     }
   }
 
+  /** Phone notifications (web push), in the background. Drops subscriptions the phone gave up. */
+  private async sendToPhones(cards: Card[], shop: Shop, message: string) {
+    for (const card of cards) {
+      for (const sub of card.pushSubs) {
+        try {
+          const res = await push(sub as PushSub, {
+            title: shop.name,
+            body: message,
+            url: appUrl(`/card/${card.token}`),
+            icon: shop.logo?.data ? appUrl(`/api/shops/${shop._id.toString()}/logo`) : undefined,
+          });
+          if (res === 'gone') {
+            await this.cards.updateOne({ _id: card._id }, { $pull: { pushSubs: { endpoint: sub.endpoint } } });
+          }
+        } catch (e) {
+          this.log.error(`push offer to ${card._id.toString()}: ${String(e)}`);
+        }
+      }
+    }
+  }
+
   @Get()
   async list(@ShopId() shopId: Types.ObjectId) {
     const offers = await this.offers.find({ shopId }).sort({ createdAt: -1 }).limit(50);
@@ -111,6 +134,7 @@ export class OffersController {
       audience: o.audience,
       emailCount: o.emailCount,
       walletCount: o.walletCount,
+      pushCount: o.pushCount,
       createdAt: o.createdAt,
     }));
   }
@@ -151,17 +175,26 @@ export class OffersController {
         })
       : [];
     void this.sendToWallets(walletCards, shop, body.message);
+    const pushCards = pushKey
+      ? await this.cards.find({
+          ...audienceFilter(shopId, body.audience),
+          'pushSubs.0': { $exists: true },
+        })
+      : [];
+    void this.sendToPhones(pushCards, shop, body.message);
 
     const offer = await this.offers.create({
       shopId,
       ...body,
       emailCount: emailCards.length,
       walletCount: walletCards.length,
+      pushCount: pushCards.length,
     });
     return {
       id: offer._id.toString(),
       emailCount: emailCards.length,
       walletCount: walletCards.length,
+      pushCount: pushCards.length,
     };
   }
 }

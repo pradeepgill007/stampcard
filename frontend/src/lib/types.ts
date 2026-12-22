@@ -36,6 +36,7 @@ export type CustomerCard = {
   emailConfirmed: boolean;
   unsubscribed: boolean;
   walletAvailable: boolean;
+  pushKey: string | null; // null: phone notifications are off on this server
   shop: Shop;
 };
 

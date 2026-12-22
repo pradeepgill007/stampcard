@@ -18,6 +18,7 @@ import { randomToken } from './auth.js';
 import { appUrl, sendMail } from './mail.js';
 import { stampsNeeded, type Card, type Event, type Shop } from './models.js';
 import { normalizePhone } from './phone.js';
+import { PushSub, pushKey } from './push.js';
 import { deactivateCard, saveUrl, syncCard, walletAvailable } from './wallet.js';
 import { ObjectIdParam, publicShop } from './shops.js';
 
@@ -53,6 +54,7 @@ export function publicCard(card: Card, shop: Shop) {
     emailConfirmed: !!card.emailConfirmedAt,
     unsubscribed: !!card.unsubscribedAt,
     walletAvailable: walletAvailable(shop),
+    pushKey, // VAPID public key; null = phone notifications are off on this server
     shop: publicShop(shop),
   };
 }
@@ -215,7 +217,32 @@ export class CardsController {
     }
   }
 
-  /** Stops all offers (email and wallet). Also the target of one-click List-Unsubscribe. */
+  /** This phone turned on offer notifications (web push). */
+  @Post('cards/:token/push')
+  @HttpCode(204)
+  async pushOn(
+    @Param('token', { schema: Token }) token: string,
+    @Body({ schema: PushSub }) sub: PushSub,
+  ) {
+    const card = await this.cardOr404(token);
+    // Replace this phone's old entry; keep the 10 newest so a leaked link can't grow it forever.
+    await this.cards.updateOne({ _id: card._id }, { $pull: { pushSubs: { endpoint: sub.endpoint } } });
+    await this.cards.updateOne(
+      { _id: card._id },
+      { $push: { pushSubs: { $each: [sub], $slice: -10 } } },
+    );
+  }
+
+  @Delete('cards/:token/push')
+  @HttpCode(204)
+  async pushOff(
+    @Param('token', { schema: Token }) token: string,
+    @Body({ schema: PushSub.pick({ endpoint: true }) }) { endpoint }: { endpoint: string },
+  ) {
+    await this.cards.updateOne({ token }, { $pull: { pushSubs: { endpoint } } });
+  }
+
+  /** Stops all offers (email, wallet and phone notifications). Also the target of one-click List-Unsubscribe. */
   @Post('cards/:token/unsubscribe')
   @HttpCode(204)
   async unsubscribe(@Param('token', { schema: Token }) token: string) {

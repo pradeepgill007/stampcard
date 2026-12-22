@@ -53,6 +53,11 @@ export const CardSchema = new Schema(
     unsubscribedAt: Date,
     walletAt: Date, // Google Wallet pass created
     walletNotifiedAt: Date, // last offer notification on the pass
+    // Web push: one per phone/browser that turned on offer notifications.
+    pushSubs: {
+      type: [{ _id: false, endpoint: String, keys: { p256dh: String, auth: String } }],
+      default: [],
+    },
   },
   { timestamps: true },
 );
@@ -90,6 +95,7 @@ export const OfferSchema = new Schema(
     audience: { type: String, enum: ['all', 'inactive'], required: true },
     emailCount: { type: Number, default: 0 },
     walletCount: { type: Number, default: 0 },
+    pushCount: { type: Number, default: 0 },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );
