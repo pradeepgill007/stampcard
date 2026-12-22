@@ -15,10 +15,10 @@ import type { Response } from 'express';
 import { isValidObjectId, type Model } from 'mongoose';
 import { z } from 'zod';
 import { Auth, hashPassword } from './auth.js';
-import type { Shop } from './models.js';
+import type { Card, Shop } from './models.js';
 import { appUrl } from './mail.js';
 import { lookOf, templateByKey } from './templates.js';
-import { syncShop, walletAvailable } from './wallet.js';
+import { syncCard, syncShop, walletAvailable } from './wallet.js';
 
 export const ObjectIdParam = z.string().refine(isValidObjectId);
 
@@ -68,13 +68,19 @@ export function publicShop(s: Shop) {
   };
 }
 
+/** Fields that change the strip image. */
+const DESIGN = ['color', 'slots', 'stampShape', 'stampIcon', 'rewardIcon', 'template'];
+
 const isDuplicate = (e: unknown) =>
   (e as { code?: number }).code === 11000;
 
 @Controller('admin/shops')
 @Auth('admin')
 export class AdminShopsController {
-  constructor(@InjectModel('Shop') private shops: Model<Shop>) {}
+  constructor(
+    @InjectModel('Shop') private shops: Model<Shop>,
+    @InjectModel('Card') private cards: Model<Card>,
+  ) {}
 
   @Get()
   async list() {
@@ -109,7 +115,16 @@ export class AdminShopsController {
     try {
       const shop = await this.shops.findByIdAndUpdate(id, update, { new: true });
       if (!shop) throw new NotFoundException();
-      if (walletAvailable(shop)) syncShop(shop);
+      if (walletAvailable(shop)) {
+        syncShop(shop);
+        // Saved passes point at the old strip URL (?v=); give them the new design now.
+        // ponytail: one PATCH per pass, fine for ~10 shops; batch or queue if a shop has thousands.
+        if (DESIGN.some((k) => k in fields)) {
+          for (const card of await this.cards.find({ shopId: shop._id, walletAt: { $exists: true } })) {
+            syncCard(card, shop);
+          }
+        }
+      }
       return publicShop(shop);
     } catch (e) {
       if (isDuplicate(e)) throw new ConflictException('ownerEmail taken');

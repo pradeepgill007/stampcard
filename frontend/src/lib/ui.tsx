@@ -24,10 +24,10 @@ export function ShopHeader({ shop }: { shop: Shop }) {
 export const ICON_GROUPS: Record<string, Record<string, string>> = {
   drinks: { coffee: '☕', tea: '🍵', 'bubble-tea': '🧋', juice: '🧃', beer: '🍺', wine: '🍷', cocktail: '🍹' },
   bakery: { croissant: '🥐', bread: '🍞', cupcake: '🧁', cake: '🍰', donut: '🍩', cookie: '🍪', 'ice-cream': '🍦' },
-  meals: { pizza: '🍕', burger: '🍔', taco: '🌮', sushi: '🍣', noodles: '🍜', salad: '🥗', kebab: '🥙' },
+  meals: { pizza: '🍕', burger: '🍔', taco: '🌮', sushi: '🍣', noodles: '🍜', salad: '🥗', kebab: '🥙', meat: '🥩' },
   beauty: { nails: '💅', scissors: '✂️', lipstick: '💄', haircut: '💇', massage: '💆', barber: '💈' },
-  shopping: { bag: '🛍️', shirt: '👕', shoe: '👟', flower: '🌸', book: '📚', gift: '🎁' },
-  fitness: { muscle: '💪', yoga: '🧘', bike: '🚴', run: '🏃', swim: '🏊' },
+  shopping: { bag: '🛍️', shirt: '👕', shoe: '👟', flower: '🌸', book: '📚', gift: '🎁', bouquet: '💐' },
+  fitness: { muscle: '💪', yoga: '🧘', lotus: '🪷', bike: '🚴', run: '🏃', swim: '🏊' },
   services: { car: '🚗', wash: '🧼', wrench: '🔧', paw: '🐾', laundry: '👔' },
   fun: { star: '⭐', heart: '❤️', game: '🎮', movie: '🎬', music: '🎵', trophy: '🏆', party: '🎉' },
 };

@@ -2,6 +2,7 @@ import { BadRequestException, Controller, Get, NotFoundException, Param, Res } f
 import { InjectModel } from '@nestjs/mongoose';
 import type { Response } from 'express';
 import type { Model } from 'mongoose';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import type { Shop } from './models.js';
 import { ObjectIdParam } from './shops.js';
@@ -46,13 +47,13 @@ export function slotLayout(slots: number) {
 const icons = new Map<string, Promise<Buffer>>();
 function icon(key: string, px: number) {
   const id = `${key}@${px}`;
-  if (!icons.has(id)) icons.set(id, sharp(new URL(`stamps/${key}.png`, ASSETS).pathname).resize(px, px).png().toBuffer());
+  if (!icons.has(id)) icons.set(id, sharp(fileURLToPath(new URL(`stamps/${key}.png`, ASSETS))).resize(px, px).png().toBuffer());
   return icons.get(id)!;
 }
 
 function background(i: StripInput) {
   const t = templateByKey(i.template);
-  if (t?.photo) return sharp(new URL(`strips/${t.photo}`, ASSETS).pathname).resize(W, H, { fit: 'cover' });
+  if (t?.photo) return sharp(fileURLToPath(new URL(`strips/${t.photo}`, ASSETS))).resize(W, H, { fit: 'cover' });
   if (t?.pattern) return sharp(Buffer.from(t.pattern(i.color)));
   return sharp({ create: { width: W, height: H, channels: 4, background: i.color } });
 }
@@ -99,6 +100,18 @@ export async function renderStrip(i: StripInput): Promise<Buffer> {
     .toBuffer();
 }
 
+// ponytail: in-memory cache, cleared wholesale when full; per-entry LRU if memory ever matters.
+const cache = new Map<string, Buffer>();
+async function cached(key: string, render: () => Promise<Buffer>) {
+  let png = cache.get(key);
+  if (!png) {
+    png = await render();
+    if (cache.size >= 500) cache.clear();
+    cache.set(key, png);
+  }
+  return png;
+}
+
 const FILE = /^(\d{1,3})\.png$/;
 const send = (res: Response, png: Buffer) =>
   res.type('image/png').set('Cache-Control', 'public, max-age=86400').send(png);
@@ -118,15 +131,18 @@ export class StripController {
     if (!m) throw new BadRequestException();
     const shop = await this.shops.findById(id, { logo: 0, ownerPasswordHash: 0 });
     if (!shop) throw new NotFoundException();
-    send(res, await renderStrip({
+    // Keyed by the shop's version, not the request's ?v=, so a random v can't force renders.
+    const stamps = Math.min(Number(m[1]), shop.slots - 1);
+    const key = `${id}:${shop.updatedAt.getTime()}:${stamps}`;
+    send(res, await cached(key, () => renderStrip({
       template: shop.template ?? '',
       color: shop.color,
       slots: shop.slots,
-      stamps: Number(m[1]),
+      stamps,
       stampShape: shop.stampShape ?? 'circle',
       stampIcon: shop.stampIcon ?? '',
       rewardIcon: shop.rewardIcon ?? '',
-    }));
+    })));
   }
 
   /** Sample for the admin gallery: template defaults, 6 of 9 stamps. */
@@ -134,6 +150,7 @@ export class StripController {
   async templateStrip(@Param('key') key: string, @Res() res: Response) {
     const t = templateByKey(key);
     if (!t) throw new NotFoundException();
-    send(res, await renderStrip({ template: key, slots: 10, stamps: 6, stampShape: 'circle', ...t.defaults }));
+    send(res, await cached(`template:${key}`, () =>
+      renderStrip({ template: key, slots: 10, stamps: 6, stampShape: 'circle', ...t.defaults })));
   }
 }
