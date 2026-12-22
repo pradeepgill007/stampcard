@@ -120,9 +120,6 @@ export default function CardPage() {
           </button>
         )}
         <p className="text-sm text-zinc-600">{t('saveCardHint')}</p>
-        {card.optIn && !card.unsubscribed && card.hasEmail && !card.emailConfirmed && (
-          <p className="text-sm text-zinc-600">{t('confirmPending')}</p>
-        )}
         <button
           type="button"
           onClick={deleteCard}

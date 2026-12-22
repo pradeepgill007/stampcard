@@ -128,7 +128,6 @@ const de = {
   stopOffers: 'Keine Angebote mehr erhalten',
   stopOffersConfirm: 'Möchtest du keine Angebote mehr von diesem Shop erhalten?',
   unsubscribed: 'Du erhältst keine Angebote mehr',
-  confirmPending: 'Bitte bestätige deine E-Mail (Link im Postfach), um Angebote zu erhalten',
   addToWallet: 'Zu Google Wallet hinzufügen',
 };
 
@@ -256,7 +255,6 @@ const en: typeof de = {
   stopOffers: 'Stop getting offers',
   stopOffersConfirm: "Stop getting offers from this shop?",
   unsubscribed: "You won't get offers any more",
-  confirmPending: 'Please confirm your email (link in your inbox) to get offers',
   addToWallet: 'Add to Google Wallet',
 };
 
