@@ -49,19 +49,19 @@ const t = (
 });
 
 export const TEMPLATES: Template[] = [
-  t('cafe', 'Café', 'Café', ['#fbf6f0', '#3b2a20', '#7a6152', '#6f4a33'], 'fraunces', 'coffee', { photo: 'cafe.jpg' }),
+  t('cafe', 'Café', 'Café', ['#fbf6f0', '#3b2a20', '#7a6152', '#6f4a33'], 'baloo', 'coffee', { photo: 'cafe.jpg' }),
   t('pizza', 'Pizzeria', 'Pizzeria', ['#fff8f0', '#3a1512', '#8a4a3f', '#c0322a'], 'alfa', 'pizza', { photo: 'pizza.jpg' }),
   t('bakery', 'Bäckerei', 'Bakery', ['#fdf5e8', '#5a381c', '#86634a', '#c4702b'], 'pacifico', 'croissant', { photo: 'bakery.jpg' }),
-  t('wine', 'Weinbar', 'Wine bar', ['#2a1418', '#f6e9e4', '#cfaeb0', '#8f2a3c'], 'playfair', 'wine', { photo: 'wine.jpg' }),
-  t('flowers', 'Blumenladen', 'Flower shop', ['#fdf3f4', '#4a2a39', '#86606e', '#c75b7a'], 'cormorant', 'bouquet', { photo: 'flowers.jpg' }),
-  t('sushi', 'Sushi', 'Sushi', ['#16181d', '#f2efe8', '#a8a69f', '#d9472b'], 'playfair', 'sushi', { photo: 'sushi.jpg' }),
+  t('wine', 'Weinbar', 'Wine bar', ['#2a1418', '#f6e9e4', '#cfaeb0', '#8f2a3c'], 'baloo', 'wine', { photo: 'wine.jpg' }),
+  t('flowers', 'Blumenladen', 'Flower shop', ['#fdf3f4', '#4a2a39', '#86606e', '#c75b7a'], 'baloo', 'bouquet', { photo: 'flowers.jpg' }),
+  t('sushi', 'Sushi', 'Sushi', ['#16181d', '#f2efe8', '#a8a69f', '#d9472b'], 'baloo', 'sushi', { photo: 'sushi.jpg' }),
   t('steak', 'Restaurant / Steakhaus', 'Restaurant / Steakhouse', ['#1d1915', '#f3ece2', '#b4a794', '#b8873b'], 'oswald', 'meat', { photo: 'steak.jpg' }),
-  t('cocktail', 'Cocktailbar', 'Cocktail bar', ['#1a1530', '#f1ecff', '#b3a9d6', '#d4a83a'], 'playfair', 'cocktail', { photo: 'cocktail.jpg' }),
+  t('cocktail', 'Cocktailbar', 'Cocktail bar', ['#1a1530', '#f1ecff', '#b3a9d6', '#d4a83a'], 'baloo', 'cocktail', { photo: 'cocktail.jpg' }),
   t('barber', 'Friseur / Barber', 'Barber', ['#f4f1ea', '#1b2230', '#5c6371', '#1f4e8c'], 'oswald', 'barber', {
     pattern: (c) =>
       tiled('#f2efe8', 112, `<rect width="28" height="112" fill="#b8322a"/><rect x="56" width="28" height="112" fill="${c}"/>`, 'rotate(45)'),
   }),
-  t('nails', 'Nagelstudio', 'Nail salon', ['#fff6f8', '#4a2133', '#8d5f72', '#d6457a'], 'cormorant', 'nails', {
+  t('nails', 'Nagelstudio', 'Nail salon', ['#fff6f8', '#4a2133', '#8d5f72', '#d6457a'], 'baloo', 'nails', {
     pattern: (c) => dots(c, 'rgba(255,255,255,0.35)'),
   }),
   t('juice', 'Saftbar', 'Juice bar', ['#f4fbe9', '#21402a', '#557a5d', '#ef7a2e'], 'baloo', 'juice', {
@@ -76,7 +76,7 @@ export const TEMPLATES: Template[] = [
         '<rect x="34" y="6" width="14" height="5" rx="2.5" fill="#ffffff" transform="rotate(70 41 8)"/>' +
         '<rect x="6" y="40" width="14" height="5" rx="2.5" fill="#b8e986" transform="rotate(-60 13 42)"/>'),
   }),
-  t('yoga', 'Yoga / Wellness', 'Yoga / Wellness', ['#f6f4fb', '#2f2a4a', '#6d6890', '#7c6bc4'], 'fraunces', 'lotus', {
+  t('yoga', 'Yoga / Wellness', 'Yoga / Wellness', ['#f6f4fb', '#2f2a4a', '#6d6890', '#7c6bc4'], 'baloo', 'lotus', {
     pattern: (c) =>
       `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="100%" height="100%" fill="${c}"/>` +
       '<circle cx="180" cy="380" r="200" fill="rgba(255,255,255,0.22)"/><circle cx="760" cy="420" r="300" fill="rgba(255,255,255,0.16)"/>' +
