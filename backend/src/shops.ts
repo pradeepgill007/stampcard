@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { Auth, hashPassword } from './auth.js';
 import type { Shop } from './models.js';
 import { appUrl } from './mail.js';
+import { lookOf, templateByKey } from './templates.js';
 import { syncShop, walletAvailable } from './wallet.js';
 
 export const ObjectIdParam = z.string().refine(isValidObjectId);
@@ -30,6 +31,10 @@ const ShopFields = z.object({
   // icon keys like 'coffee' (frontend maps key -> emoji), '' for none
   stampIcon: z.string().regex(/^[a-z-]{0,20}$/),
   rewardIcon: z.string().regex(/^[a-z-]{0,20}$/),
+  template: z
+    .string()
+    .refine((k) => k === '' || !!templateByKey(k))
+    .optional(), // missing on create → schema default ''
   ownerEmail: z.string().trim().toLowerCase().email(),
 });
 const CreateShop = ShopFields.extend({ ownerPassword: z.string().min(8).max(200) });
@@ -55,6 +60,9 @@ export function publicShop(s: Shop) {
     stampShape: s.stampShape ?? 'circle',
     stampIcon: s.stampIcon ?? '',
     rewardIcon: s.rewardIcon ?? '',
+    template: s.template ?? '',
+    look: lookOf(s),
+    stripVersion: s.updatedAt?.getTime() ?? 0, // busts strip image caches after a design change
     hasLogo: !!s.logo?.data,
     joinUrl: appUrl(`/join/${s._id.toString()}`),
   };

@@ -6,6 +6,7 @@ import { OffersController, OutboxSender } from './offers.js';
 import { OwnerController } from './owner.js';
 import { models } from './models.js';
 import { AdminShopsController, ShopsController } from './shops.js';
+import { TemplatesController } from './templates.js';
 
 const mongodbUri = process.env.MONGODB_URI;
 if (!mongodbUri) {
@@ -36,6 +37,7 @@ class HealthController {
     CardsController,
     OwnerController,
     OffersController,
+    TemplatesController,
   ],
   providers: [SessionGuard, OutboxSender],
 })
