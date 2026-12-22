@@ -18,7 +18,7 @@ export type Shop = {
   rewardIcon: string;
   template: string;
   look: Look;
-  stripVersion: number;
+  stripVersion: string;
   hasLogo: boolean;
   joinUrl: string;
   ownerEmail?: string;

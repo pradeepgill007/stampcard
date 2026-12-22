@@ -17,13 +17,13 @@ test('18 slots fit inside the strip', () => {
   assert.equal(rows(l), 3);
   const ys = l.positions.map((p) => p.y);
   const xs = l.positions.map((p) => p.x);
-  assert.ok(Math.min(...ys) >= 16 && Math.max(...ys) + l.size <= 336 - 16);
+  assert.ok(Math.min(...ys) >= 16 && Math.max(...ys) + l.size <= 470 - 16);
   assert.ok(Math.min(...xs) >= 16 && Math.max(...xs) + l.size <= 1032 - 16);
 });
 
-test('renders a 1032×336 PNG', async () => {
+test('renders a 1032×470 PNG', async () => {
   const m = await sharp(await renderStrip(base)).metadata();
-  assert.deepEqual([m.width, m.height, m.format], [1032, 336, 'png']);
+  assert.deepEqual([m.width, m.height, m.format], [1032, 470, 'png']);
 });
 
 test('a stamp changes slot 0', async () => {

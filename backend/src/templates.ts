@@ -7,7 +7,7 @@ export type Template = Look & {
   key: string;
   name: { de: string; en: string };
   photo?: string; // file in assets/strips/
-  pattern?: (color: string) => string; // 1032×336 SVG; color = the shop's brand colour
+  pattern?: (color: string) => string; // W×H SVG; color = the shop's brand colour
   defaults: { color: string; stampIcon: string; rewardIcon: string };
 };
 
@@ -19,8 +19,12 @@ export const ICON_KEYS = new Set(
     .map((f) => f.slice(0, -4)),
 );
 
-const W = 1032;
-const H = 336;
+/** Stamp strip size (also the Google Wallet hero image). */
+export const W = 1032;
+export const H = 470;
+
+/** Cache-buster for strip URLs: changes when the shop's design or the strip size changes. */
+export const stripVersion = (shop: { updatedAt?: Date | null }) => `${shop.updatedAt?.getTime() ?? 0}-${H}`;
 /** A full-size SVG: `bg` fill plus a repeating tile. */
 const tiled = (bg: string, size: number, tile: string, transform = '') =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">` +

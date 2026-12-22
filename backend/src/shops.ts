@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { Auth, hashPassword } from './auth.js';
 import type { Card, Shop } from './models.js';
 import { appUrl } from './mail.js';
-import { lookOf, templateByKey } from './templates.js';
+import { lookOf, stripVersion, templateByKey } from './templates.js';
 import { syncCard, syncShop, walletAvailable } from './wallet.js';
 
 export const ObjectIdParam = z.string().refine(isValidObjectId);
@@ -62,7 +62,7 @@ export function publicShop(s: Shop) {
     rewardIcon: s.rewardIcon ?? '',
     template: s.template ?? '',
     look: lookOf(s),
-    stripVersion: s.updatedAt?.getTime() ?? 0, // busts strip image caches after a design change
+    stripVersion: stripVersion(s),
     hasLogo: !!s.logo?.data,
     joinUrl: appUrl(`/join/${s._id.toString()}`),
   };

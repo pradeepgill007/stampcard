@@ -6,14 +6,12 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import type { Shop } from './models.js';
 import { ObjectIdParam } from './shops.js';
-import { ASSETS, ICON_KEYS, templateByKey } from './templates.js';
+import { ASSETS, H, ICON_KEYS, templateByKey, W } from './templates.js';
 
 /**
  * The stamp strip: the master card's photo or pattern with every slot drawn on it.
  * One PNG serves the web card, the owner app and the Google Wallet hero image.
  */
-export const W = 1032;
-export const H = 336;
 const PAD = 16;
 const MAX_SLOT = 120;
 
@@ -117,8 +115,8 @@ async function cached(key: string, render: () => Promise<Buffer>) {
 }
 
 const FILE = /^(-?\d{1,6})\.png$/;
-const send = (res: Response, png: Buffer) =>
-  res.type('image/png').set('Cache-Control', 'public, max-age=86400').send(png);
+const send = (res: Response, png: Buffer, maxAge = 86400) =>
+  res.type('image/png').set('Cache-Control', `public, max-age=${maxAge}`).send(png);
 
 @Controller()
 export class StripController {
@@ -155,6 +153,6 @@ export class StripController {
     const t = templateByKey(key);
     if (!t) throw new NotFoundException();
     send(res, await cached(`template:${key}`, () =>
-      renderStrip({ template: key, slots: 10, stamps: 6, stampShape: 'circle', ...t.defaults })));
+      renderStrip({ template: key, slots: 10, stamps: 6, stampShape: 'circle', ...t.defaults })), 300); // unversioned URL
   }
 }
