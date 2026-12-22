@@ -19,9 +19,14 @@ export default function AdminPage() {
           <LogoutButton />
         </div>
       </header>
-      <Link href="/admin/shops/new" className="btn self-start">
-        {t('newShop')}
-      </Link>
+      <div className="flex gap-3">
+        <Link href="/admin/shops/new" className="btn">
+          {t('newShop')}
+        </Link>
+        <Link href="/admin/templates" className="btn-secondary">
+          {t('masterCards')}
+        </Link>
+      </div>
       <ul className="flex flex-col divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white">
         {shops?.map((s) => (
           <li key={s.id} className="flex items-center gap-3 p-4">

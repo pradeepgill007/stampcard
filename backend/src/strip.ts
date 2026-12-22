@@ -69,10 +69,14 @@ export async function renderStrip(i: StripInput): Promise<Buffer> {
   const shapes = positions.map(({ x, y }, n) => {
     const reward = n === needed;
     const filled = reward ? stamps >= needed : n < stamps;
-    const fill = !filled ? 'rgba(255,255,255,0.55)' : reward || stampIcon ? 'rgba(255,255,255,0.94)' : i.color;
+    const fill = filled ? 'rgba(255,255,255,0.94)' : 'rgba(255,255,255,0.55)';
     const ring = reward ? `stroke="${i.color}" stroke-width="4" stroke-dasharray="10 7"` : '';
+    // No stamp icon: a brand-colour dot marks the stamp, visible on any background.
+    const dot = filled && !reward && !stampIcon
+      ? `<circle cx="${x + size / 2}" cy="${y + size / 2}" r="${size * 0.28}" fill="${i.color}"/>`
+      : '';
     // inset by 2 so the reward ring's stroke stays inside the slot
-    return `<rect x="${x + 2}" y="${y + 2}" width="${size - 4}" height="${size - 4}" rx="${Math.max(0, rx - 2)}" fill="${fill}" ${ring}/>`;
+    return `<rect x="${x + 2}" y="${y + 2}" width="${size - 4}" height="${size - 4}" rx="${Math.max(0, rx - 2)}" fill="${fill}" ${ring}/>${dot}`;
   });
   const overlay =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">` +
