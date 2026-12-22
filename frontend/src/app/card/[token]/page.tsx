@@ -132,7 +132,14 @@ export default function CardPage() {
             {t('stopOffers')}
           </button>
         )}
-        <button type="button" onClick={deleteCard} className="self-center text-sm text-red-700 link">
+        <button
+          type="button"
+          onClick={deleteCard}
+          className="inline-flex items-center gap-2 self-center rounded-full bg-red-600 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-red-600/30 transition hover:bg-red-700 hover:shadow-lg active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+        >
+          <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6" />
+          </svg>
           {t('deleteCard')}
         </button>
       </main>
