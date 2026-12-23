@@ -89,7 +89,7 @@ export default function CardPage() {
       <link rel="manifest" href={`/api/shops/${shop.id}/manifest.webmanifest`} />
       <link rel="apple-touch-icon" href={`/api/shops/${shop.id}/icon/180.png?v=${shop.stripVersion}`} />
       <meta name="apple-mobile-web-app-title" content={shop.name} />
-      <main className="mx-auto mt-6 flex w-full max-w-sm flex-col gap-6">
+      <main className="mx-auto flex w-full max-w-sm flex-col gap-6 p-6">
         <div className="flex justify-end">
           <LangSwitch onChange={(lang) => api(`/cards/${token}`, { method: 'PATCH', body: { lang } })} />
         </div>

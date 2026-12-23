@@ -61,8 +61,6 @@ export function publicCard(card: Card, shop: Shop) {
 
 const cardEmail = (card: Card, shop: Shop) => {
   const link = appUrl(`/card/${card.token}`);
-  const confirm = `${link}?confirm=1`;
-  const askConfirm = card.optInAt && !card.emailConfirmedAt;
   return card.lang === 'de'
     ? {
         subject: `Deine Stempelkarte bei ${shop.name}`,
@@ -72,15 +70,6 @@ const cardEmail = (card: Card, shop: Shop) => {
           `hier ist deine digitale Stempelkarte bei ${shop.name}:`,
           link,
           '',
-          ...(askConfirm
-            ? [
-                'Du möchtest Angebote per E-Mail erhalten. Bitte bestätige das hier:',
-                confirm,
-                '',
-                'Ohne Bestätigung schicken wir dir keine Angebote.',
-                '',
-              ]
-            : []),
           `Viele Grüße, ${shop.name}`,
         ].join('\n'),
       }
@@ -92,15 +81,6 @@ const cardEmail = (card: Card, shop: Shop) => {
           `here is your digital stamp card at ${shop.name}:`,
           link,
           '',
-          ...(askConfirm
-            ? [
-                'You asked to get offers by email. Please confirm here:',
-                confirm,
-                '',
-                "Without confirming, we won't send you offers.",
-                '',
-              ]
-            : []),
           `Best regards, ${shop.name}`,
         ].join('\n'),
       };

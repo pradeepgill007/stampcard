@@ -2,7 +2,7 @@ import { Controller, Get, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AuthController, SessionGuard } from './auth.js';
 import { CardsController } from './cards.js';
-import { OffersController, OutboxSender } from './offers.js';
+import { OffersController } from './offers.js';
 import { OwnerController } from './owner.js';
 import { models } from './models.js';
 import { AdminShopsController, ShopsController } from './shops.js';
@@ -41,6 +41,6 @@ class HealthController {
     TemplatesController,
     StripController,
   ],
-  providers: [SessionGuard, OutboxSender],
+  providers: [SessionGuard],
 })
 export class AppModule {}

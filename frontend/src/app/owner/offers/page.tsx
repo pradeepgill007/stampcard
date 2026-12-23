@@ -11,7 +11,6 @@ type Offer = {
   id: string;
   message: string;
   audience: 'all' | 'inactive';
-  emailCount: number;
   walletCount: number;
   pushCount: number;
   createdAt: string;
@@ -32,15 +31,11 @@ export default function OffersPage() {
     setBusy(true);
     setError('');
     try {
-      const { emailCount, walletCount, pushCount } = await api<{ emailCount: number; walletCount: number; pushCount: number }>(
+      const { customers } = await api<{ customers: number }>(
         '/owner/offers',
         { body: { message: form.get('message'), audience: form.get('audience') } },
       );
-      setNotice(
-        t('offerSent').replace('{n}', String(emailCount)) +
-          (walletCount ? ` + ${walletCount} Google Wallet` : '') +
-          (pushCount ? ` + ${pushCount} ${t('phones')}` : ''),
-      );
+      setNotice(t('offerSent').replace('{n}', String(customers)));
       setFormKey((k) => k + 1); // clear the form
       reload();
     } catch (e) {
@@ -71,7 +66,6 @@ export default function OffersPage() {
             {t('audienceInactive').replace('{n}', String(reach.inactive))}
           </label>
         </fieldset>
-        <p className="text-sm text-zinc-600">{t('offerNote')}</p>
         {error && <p role="alert" className="text-red-700">{error}</p>}
         {notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">{notice}</p>}
         <button disabled={busy} className="btn">{t('sendOffer')}</button>
@@ -84,9 +78,7 @@ export default function OffersPage() {
             <p className="whitespace-pre-line">{o.message}</p>
             <p className="text-zinc-600">
               {dateTime(o.createdAt, lang)} · {o.audience === 'all' ? t('allCustomers') : t('inactive30')} ·{' '}
-              {o.emailCount} {t('emails')}
-              {o.walletCount > 0 && ` · ${o.walletCount} Google Wallet`}
-              {o.pushCount > 0 && ` · ${o.pushCount} ${t('phones')}`}
+              {o.walletCount} Google Wallet · {o.pushCount} {t('phones')}
             </p>
           </li>
         ))}

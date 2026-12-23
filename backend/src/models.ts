@@ -93,7 +93,6 @@ export const OfferSchema = new Schema(
     shopId: { type: Schema.Types.ObjectId, required: true, index: true },
     message: { type: String, required: true },
     audience: { type: String, enum: ['all', 'inactive'], required: true },
-    emailCount: { type: Number, default: 0 },
     walletCount: { type: Number, default: 0 },
     pushCount: { type: Number, default: 0 },
   },
@@ -103,19 +102,6 @@ export type Offer = InferSchemaType<typeof OfferSchema> & {
   _id: Types.ObjectId;
   createdAt: Date;
 };
-
-// Offer emails waiting to go out (Gmail allows ~500/day).
-export const OutboxSchema = new Schema(
-  {
-    to: { type: String, required: true },
-    subject: { type: String, required: true },
-    text: { type: String, required: true },
-    headers: { type: Map, of: String },
-    sentAt: { type: Date, expires: '7d' }, // sent mails kept a week for the daily count
-  },
-  { timestamps: { createdAt: true, updatedAt: false } },
-);
-export type Outbox = InferSchemaType<typeof OutboxSchema>;
 
 export const SessionSchema = new Schema({
   tokenHash: { type: String, required: true, unique: true },
@@ -131,5 +117,4 @@ export const models = [
   { name: 'Event', schema: EventSchema },
   { name: 'Session', schema: SessionSchema },
   { name: 'Offer', schema: OfferSchema },
-  { name: 'Outbox', schema: OutboxSchema },
 ];
