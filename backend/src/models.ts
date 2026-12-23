@@ -49,7 +49,6 @@ export const CardSchema = new Schema(
     lastVisitAt: Date,
     lastStampAt: Date, // for the gap between stamps (STAMP_GAP_MS)
     optInAt: Date, // marketing consent, ticked at join
-    emailConfirmedAt: Date, // double opt-in
     unsubscribedAt: Date,
     walletAt: Date, // Google Wallet pass created
     walletNotifiedAt: Date, // last offer notification on the pass

@@ -51,7 +51,6 @@ export function publicCard(card: Card, shop: Shop) {
     lang: card.lang,
     hasEmail: !!card.email,
     optIn: !!card.optInAt,
-    emailConfirmed: !!card.emailConfirmedAt,
     unsubscribed: !!card.unsubscribedAt,
     walletAvailable: walletAvailable(shop),
     pushKey, // VAPID public key; null = phone notifications are off on this server
@@ -184,17 +183,6 @@ export class CardsController {
       await card.save();
     }
     return { url };
-  }
-
-  /** Double opt-in: the link in the join email lands here. */
-  @Post('cards/:token/confirm-email')
-  @HttpCode(204)
-  async confirmEmail(@Param('token', { schema: Token }) token: string) {
-    const card = await this.cardOr404(token);
-    if (card.optInAt && card.email && !card.emailConfirmedAt) {
-      card.emailConfirmedAt = new Date();
-      await card.save();
-    }
   }
 
   /** This phone turned on offer notifications (web push). */

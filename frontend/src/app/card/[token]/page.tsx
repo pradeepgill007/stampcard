@@ -39,16 +39,6 @@ export default function CardPage() {
     }
   }
 
-  // Double opt-in link from the join email.
-  useEffect(() => {
-    if (search.get('confirm') !== '1') return;
-    api(`/cards/${token}/confirm-email`, { method: 'POST' }).then(() => {
-      setNotice(t('emailConfirmedMsg'));
-      router.replace(`/card/${token}`);
-      reload();
-    });
-  }, [search, token, router, reload, t]);
-
   async function unsubscribe() {
     await api(`/cards/${token}/unsubscribe`, { method: 'POST' });
     setNotice(t('unsubscribed'));

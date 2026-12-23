@@ -34,7 +34,6 @@ export type CustomerCard = {
   lang: 'de' | 'en';
   hasEmail: boolean;
   optIn: boolean;
-  emailConfirmed: boolean;
   unsubscribed: boolean;
   walletAvailable: boolean;
   pushKey: string | null; // null: phone notifications are off on this server
