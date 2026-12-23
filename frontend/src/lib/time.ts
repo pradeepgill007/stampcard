@@ -14,6 +14,3 @@ export function dateTime(iso: string, lang: 'de' | 'en') {
     timeZone: 'Europe/Berlin',
   }).format(new Date(iso));
 }
-
-export const isInactive = (iso: string | undefined, created: string) =>
-  Date.now() - new Date(iso ?? created).getTime() > 30 * DAY;
