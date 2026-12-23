@@ -29,9 +29,9 @@ export default function AdminPage() {
       </div>
       <ul className="flex flex-col divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white">
         {shops?.map((s) => (
-          <li key={s.id} className="flex items-center gap-3 p-4">
+          <li key={s.id} className="flex flex-wrap items-center gap-3 p-4">
             <span className="size-4 rounded-full" style={{ background: s.color }} />
-            <div className="flex-1">
+            <div className="min-w-56 flex-1">
               <p className="font-medium">{s.name}</p>
               <p className="text-sm text-zinc-600">
                 {s.slots} × · {s.reward} · {s.ownerEmail}
@@ -42,6 +42,9 @@ export default function AdminPage() {
             </Link>
             <Link href={`/admin/shops/${s.id}/qr`} className="btn-secondary btn-sm">
               {t('joinQr')}
+            </Link>
+            <Link href={`/admin/shops/${s.id}/info`} className="btn-secondary btn-sm">
+              {t('info')}
             </Link>
           </li>
         ))}

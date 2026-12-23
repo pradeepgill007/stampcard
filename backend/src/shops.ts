@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Response } from 'express';
-import { isValidObjectId, type Model } from 'mongoose';
+import { isValidObjectId, type Model, type Types } from 'mongoose';
 import { z } from 'zod';
 import { Auth, hashPassword } from './auth.js';
 import type { Card, Shop } from './models.js';
@@ -84,8 +84,18 @@ export class AdminShopsController {
 
   @Get()
   async list() {
-    const shops = await this.shops.find().sort({ name: 1 });
-    return shops.map((s) => ({ ...publicShop(s), ownerEmail: s.ownerEmail }));
+    const [shops, counts] = await Promise.all([
+      this.shops.find().sort({ name: 1 }),
+      this.cards.aggregate<{ _id: Types.ObjectId; count: number }>([
+        { $group: { _id: '$shopId', count: { $sum: 1 } } },
+      ]),
+    ]);
+    const customers = new Map(counts.map((c) => [c._id.toString(), c.count]));
+    return shops.map((s) => ({
+      ...publicShop(s),
+      ownerEmail: s.ownerEmail,
+      customers: customers.get(s._id.toString()) ?? 0,
+    }));
   }
 
   @Post()

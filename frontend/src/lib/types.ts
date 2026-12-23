@@ -22,6 +22,7 @@ export type Shop = {
   hasLogo: boolean;
   joinUrl: string;
   ownerEmail?: string;
+  customers?: number; // only in the admin list
 };
 
 export type CustomerCard = {
