@@ -94,6 +94,7 @@ export const OfferSchema = new Schema(
     audience: { type: String, enum: ['all', 'inactive'], required: true },
     walletCount: { type: Number, default: 0 },
     pushCount: { type: Number, default: 0 },
+    customerCount: Number, // unset on offers sent before it was added
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

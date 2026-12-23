@@ -11,8 +11,7 @@ type Offer = {
   id: string;
   message: string;
   audience: 'all' | 'inactive';
-  walletCount: number;
-  pushCount: number;
+  customers: number;
   createdAt: string;
 };
 
@@ -78,7 +77,7 @@ export default function OffersPage() {
             <p className="whitespace-pre-line">{o.message}</p>
             <p className="text-zinc-600">
               {dateTime(o.createdAt, lang)} · {o.audience === 'all' ? t('allCustomers') : t('inactive30')} ·{' '}
-              {o.walletCount} Google Wallet · {o.pushCount} {t('phones')}
+              {t('offerSent').replace('{n}', String(o.customers))}
             </p>
           </li>
         ))}

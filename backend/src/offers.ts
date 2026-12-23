@@ -102,8 +102,8 @@ export class OffersController {
       id: o._id.toString(),
       message: o.message,
       audience: o.audience,
-      walletCount: o.walletCount,
-      pushCount: o.pushCount,
+      // Older offers only stored per-channel counts; their sum may count a customer twice.
+      customers: o.customerCount ?? o.walletCount + o.pushCount,
       createdAt: o.createdAt,
     }));
   }
@@ -136,14 +136,15 @@ export class OffersController {
     void this.sendToWallets(walletCards, shop, body.message);
     void this.sendToPhones(pushCards, shop, body.message);
 
+    // A customer with both a wallet pass and notifications counts once.
+    const customers = new Set([...walletCards, ...pushCards].map((c) => c._id.toString())).size;
     const offer = await this.offers.create({
       shopId,
       ...body,
       walletCount: walletCards.length,
       pushCount: pushCards.length,
+      customerCount: customers,
     });
-    // A customer with both a wallet pass and notifications counts once.
-    const customers = new Set([...walletCards, ...pushCards].map((c) => c._id.toString())).size;
     return { id: offer._id.toString(), customers };
   }
 }
