@@ -57,10 +57,8 @@ export default function JoinPage() {
   const { data: shop, error: loadError } = useApi<Shop>(`/shops/${shopId}`);
   const [error, setError] = useState<Key | ''>('');
   const [busy, setBusy] = useState(false);
-  const [linkSent, setLinkSent] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
-  const [recoverError, setRecoverError] = useState<Key | ''>('');
   const formRef = useRef<HTMLFormElement>(null);
 
   // Same phone already joined this shop: go straight to the card.
@@ -116,17 +114,6 @@ export default function JoinPage() {
     const found = validate(new FormData(e.currentTarget), submitted);
     if (submitted) return setErrors(found);
     if (onBlur || errors[f]) setErrors((prev) => ({ ...prev, [f]: found[f] }));
-  }
-
-  async function recover(form: FormData) {
-    const email = String(form.get('email') ?? '').trim();
-    if (!email) return setRecoverError('emailRequired');
-    if (!EMAIL.test(email)) return setRecoverError('invalidEmail');
-    setRecoverError('');
-    await api(`/shops/${shopId}/recover`, {
-      body: { email: form.get('email') },
-    });
-    setLinkSent(true);
   }
 
   return (
@@ -194,37 +181,6 @@ export default function JoinPage() {
         <button disabled={busy} className="btn" style={{ background: shop.color }}>
           {t('getCard')}
         </button>
-      </form>
-
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          void recover(new FormData(e.currentTarget));
-        }}
-        className="flex flex-col gap-2 border-t border-zinc-200 pt-6 text-sm"
-      >
-        <p>{t('haveCard')}</p>
-        {linkSent ? (
-          <p role="status">{t('linkSent')}</p>
-        ) : (
-          <>
-            <div className="flex gap-2">
-              <input
-                name="email"
-                type="email"
-                placeholder={t('email')}
-                aria-label={t('email')}
-                aria-invalid={!!recoverError}
-                aria-describedby={recoverError ? 'recover-error' : undefined}
-                onChange={() => setRecoverError('')}
-                className={`input flex-1 ${invalidClass(!!recoverError)}`}
-              />
-              <button className="btn-secondary">{t('sendLink')}</button>
-            </div>
-            {recoverError && <FieldError id="recover-error">{t(recoverError)}</FieldError>}
-          </>
-        )}
       </form>
     </main>
   );
