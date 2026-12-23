@@ -56,27 +56,9 @@ export function PushButton({ token, vapidKey }: { token: string; vapidKey: strin
     }
   }
 
-  async function turnOff() {
-    setState('busy');
-    const sub = await subscription();
-    if (sub) {
-      await api(`/cards/${token}/push`, { method: 'DELETE', body: { endpoint: sub.endpoint } }).catch(() => {});
-      await sub.unsubscribe();
-    }
-    setState('off');
-  }
-
-  if (state === 'unsupported') return null;
+  if (state === 'unsupported' || state === 'on') return null;
   if (state === 'ios-home') return <p className="text-sm text-zinc-600">{t('pushIosHint')}</p>;
   if (state === 'blocked') return <p className="text-sm text-zinc-600">{t('pushBlocked')}</p>;
-  if (state === 'on') {
-    return (
-      <p className="flex items-center justify-between gap-2 rounded-lg bg-green-50 p-3 text-sm text-green-800">
-        <span>🔔 {t('pushOn')}</span>
-        <button type="button" className="link text-sm" onClick={turnOff}>{t('pushTurnOff')}</button>
-      </p>
-    );
-  }
   return (
     <>
       <button type="button" disabled={state === 'busy'} onClick={turnOn} className="btn-secondary rounded-full py-3">

@@ -201,16 +201,7 @@ export class CardsController {
     );
   }
 
-  @Delete('cards/:token/push')
-  @HttpCode(204)
-  async pushOff(
-    @Param('token', { schema: Token }) token: string,
-    @Body({ schema: PushSub.pick({ endpoint: true }) }) { endpoint }: { endpoint: string },
-  ) {
-    await this.cards.updateOne({ token }, { $pull: { pushSubs: { endpoint } } });
-  }
-
-  /** Stops all offers (email, wallet and phone notifications). Also the target of one-click List-Unsubscribe. */
+  /** Stops all offers (wallet and phone notifications). */
   @Post('cards/:token/unsubscribe')
   @HttpCode(204)
   async unsubscribe(@Param('token', { schema: Token }) token: string) {
