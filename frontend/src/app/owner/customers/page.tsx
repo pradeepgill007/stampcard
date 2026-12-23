@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
+import { api } from '@/lib/api';
 import { useLang, useT } from '@/lib/i18n';
 import { ago } from '@/lib/time';
 import type { OwnerCard, Shop } from '@/lib/types';
@@ -13,13 +15,26 @@ export default function CustomersPage() {
   const { data: shop } = useApi<Shop>('/owner/shop');
   const { data: cards } = useApi<OwnerCard[]>('/owner/customers');
 
+  const [results, setResults] = useState<OwnerCard[] | null>(null);
+
+  // An empty search shows everyone again.
+  async function search(form: FormData) {
+    const q = String(form.get('q')).trim();
+    setResults(q ? await api<OwnerCard[]>(`/owner/search?q=${encodeURIComponent(q)}`) : null);
+  }
+
   if (!shop || !cards) return null;
+  const shown = results ?? cards;
 
   return (
     <main className="flex flex-col gap-4">
+      <form action={search} className="flex gap-2">
+        <input name="q" type="search" minLength={3} placeholder={t('searchPlaceholder')} aria-label={t('search')} className="input flex-1" />
+        <button className="btn-secondary">{t('search')}</button>
+      </form>
       <ul className="flex flex-col divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white">
-        {cards.length === 0 && <li className="p-3">{t('noResults')}</li>}
-        {cards.map((c) => (
+        {shown.length === 0 && <li className="p-3">{t('noResults')}</li>}
+        {shown.map((c) => (
           <li key={c.id}>
             <Link href={`/owner/customers/${c.id}`} className="flex items-center gap-3 p-3">
               <span className="flex-1 font-medium">{c.name}</span>
