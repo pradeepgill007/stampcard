@@ -15,6 +15,7 @@ export type Shop = {
   reward: string;
   stampShape: 'circle' | 'square' | 'rounded';
   stampIcon: string;
+  logoStamp: boolean; // stamps show the logo instead of stampIcon
   rewardIcon: string;
   template: string;
   look: Look;

@@ -30,6 +30,7 @@ const ShopFields = z.object({
   stampShape: z.enum(['circle', 'square', 'rounded']),
   // icon keys like 'coffee' (frontend maps key -> emoji), '' for none
   stampIcon: z.string().regex(/^[a-z-]{0,20}$/),
+  logoStamp: z.boolean().optional(),
   rewardIcon: z.string().regex(/^[a-z-]{0,20}$/),
   template: z
     .string()
@@ -59,6 +60,7 @@ export function publicShop(s: Shop) {
     reward: s.reward,
     stampShape: s.stampShape ?? 'circle',
     stampIcon: s.stampIcon ?? '',
+    logoStamp: s.logoStamp ?? false,
     rewardIcon: s.rewardIcon ?? '',
     template: s.template ?? '',
     look: lookOf(s),
@@ -69,7 +71,7 @@ export function publicShop(s: Shop) {
 }
 
 /** Fields that change the strip image. */
-const DESIGN = ['color', 'slots', 'stampShape', 'stampIcon', 'rewardIcon', 'template'];
+const DESIGN = ['color', 'slots', 'stampShape', 'stampIcon', 'logoStamp', 'rewardIcon', 'template'];
 
 const isDuplicate = (e: unknown) =>
   (e as { code?: number }).code === 11000;
@@ -127,13 +129,7 @@ export class AdminShopsController {
       if (!shop) throw new NotFoundException();
       if (walletAvailable(shop)) {
         syncShop(shop);
-        // Saved passes point at the old strip URL (?v=); give them the new design now.
-        // ponytail: one PATCH per pass, fine for ~10 shops; batch or queue if a shop has thousands.
-        if (DESIGN.some((k) => k in fields)) {
-          for (const card of await this.cards.find({ shopId: shop._id, walletAt: { $exists: true } })) {
-            syncCard(card, shop);
-          }
-        }
+        if (DESIGN.some((k) => k in fields)) await this.syncPasses(shop);
       }
       return publicShop(shop);
     } catch (e) {
@@ -154,7 +150,20 @@ export class AdminShopsController {
       { new: true },
     );
     if (!shop) throw new NotFoundException();
-    if (walletAvailable(shop)) syncShop(shop);
+    if (walletAvailable(shop)) {
+      syncShop(shop);
+      if (shop.logoStamp) await this.syncPasses(shop); // the logo is on the strip too
+    }
+  }
+
+  /**
+   * Saved passes point at the old strip URL (?v=); give them the new design now.
+   * ponytail: one PATCH per pass, fine for ~10 shops; batch or queue if a shop has thousands.
+   */
+  private async syncPasses(shop: Shop) {
+    for (const card of await this.cards.find({ shopId: shop._id, walletAt: { $exists: true } })) {
+      syncCard(card, shop);
+    }
   }
 }
 

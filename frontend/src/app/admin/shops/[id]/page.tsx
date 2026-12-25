@@ -34,6 +34,9 @@ export default function ShopFormPage() {
   const { data: templates } = useApi<Template[]>('/templates');
   const formRef = useRef<HTMLFormElement>(null);
   const [picked, setPicked] = useState<string | null>(null); // null = keep the shop's
+  const [logoStamp, setLogoStamp] = useState<boolean | null>(null); // null = keep the shop's
+  const [logoChosen, setLogoChosen] = useState(false);
+  const canLogoStamp = !!shop?.hasLogo || logoChosen;
   const template = picked ?? shop?.template ?? '';
 
   /** A master card only pre-fills the existing settings; they stay editable. */
@@ -69,6 +72,7 @@ export default function ShopFormPage() {
       reward: form.get('reward'),
       stampShape: form.get('stampShape'),
       stampIcon: form.get('stampIcon'),
+      logoStamp: form.has('logoStamp'),
       rewardIcon: form.get('rewardIcon'),
       template: form.get('template'),
       ownerEmail: form.get('ownerEmail'),
@@ -165,23 +169,46 @@ export default function ShopFormPage() {
           </select>
         </label>
         {(['stampIcon', 'rewardIcon'] as const).map((field) => (
-          <label key={field} className="flex flex-col gap-1">
-            {t(field)}
-            <select name={field} defaultValue={shop?.[field] ?? ''} className="input">
-              <option value="">{t('noIcon')}</option>
-              {Object.entries(ICON_GROUPS).map(([group, icons]) => (
-                <optgroup key={group} label={t(group as Key)}>
-                  {Object.entries(icons).map(([key, emoji]) => (
-                    <option key={key} value={key}>{emoji} {key.replace('-', ' ')}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+          <div key={field} className="flex flex-col gap-2">
+            <label className="flex flex-col gap-1">
+              {t(field)}
+              <select name={field} defaultValue={shop?.[field] ?? ''} className="input">
+                <option value="">{t('noIcon')}</option>
+                {Object.entries(ICON_GROUPS).map(([group, icons]) => (
+                  <optgroup key={group} label={t(group as Key)}>
+                    {Object.entries(icons).map(([key, emoji]) => (
+                      <option key={key} value={key}>{emoji} {key.replace('-', ' ')}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            {field === 'stampIcon' && (
+              <label className={`flex items-center gap-2 ${canLogoStamp ? '' : 'text-zinc-500'}`}>
+                <input
+                  name="logoStamp"
+                  type="checkbox"
+                  disabled={!canLogoStamp}
+                  checked={canLogoStamp && (logoStamp ?? shop?.logoStamp ?? false)}
+                  onChange={(e) => setLogoStamp(e.target.checked)}
+                  className="size-5 shrink-0"
+                />
+                <span>
+                  {t('logoStamp')}
+                  {!canLogoStamp && <span className="block text-sm">{t('logoStampHint')}</span>}
+                </span>
+              </label>
+            )}
+          </div>
         ))}
         <label className="flex flex-col gap-1">
           {t('logo')}
-          <input name="logo" type="file" accept="image/png,image/jpeg,image/webp" />
+          <input
+            name="logo"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(e) => setLogoChosen(!!e.target.files?.length)}
+          />
         </label>
         <label className="flex flex-col gap-1">
           {t('ownerEmail')}

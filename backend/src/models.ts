@@ -13,6 +13,7 @@ export const ShopSchema = new Schema(
     },
     // Icon keys (e.g. 'coffee'); the frontend maps them to emojis. '' = none.
     stampIcon: { type: String, default: '' },
+    logoStamp: { type: Boolean, default: false }, // stamps show the logo; without one, stampIcon
     rewardIcon: { type: String, default: '' }, // shown on the last slot
     template: { type: String, default: '' }, // master card key (templates.ts); '' = plain
     logo: { data: Buffer, contentType: String },

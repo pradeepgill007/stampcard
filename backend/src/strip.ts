@@ -23,6 +23,7 @@ export type StripInput = {
   stampShape: 'circle' | 'rounded' | 'square';
   stampIcon: string;
   rewardIcon: string;
+  logo?: Buffer; // drawn on the stamps instead of stampIcon
 };
 
 /** Top-left of each slot. Max 6 per row, rows evened out (10 → 5+5), short last row centred. */
@@ -53,6 +54,14 @@ function icon(key: string, px: number) {
   return icons.get(id)!;
 }
 
+/** The whole logo in a transparent square; undefined if the upload is broken. */
+const fitLogo = (logo: Buffer, side: number) =>
+  sharp(logo)
+    .resize(side, side, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toBuffer()
+    .catch(() => undefined);
+
 function background(i: StripInput) {
   const t = templateByKey(i.template);
   if (t?.photo) return sharp(fileURLToPath(new URL(`strips/${t.photo}`, ASSETS))).resize(W, H, { fit: 'cover' });
@@ -67,6 +76,8 @@ export async function renderStrip(i: StripInput): Promise<Buffer> {
   const needed = i.slots - 1;
   const stamps = Math.max(0, Math.min(i.stamps, needed));
   const { size, positions } = slotLayout(i.slots);
+  const px = Math.round(size * 0.65);
+  const logo = i.logo && (await fitLogo(i.logo, px));
   const rx = { circle: size / 2, rounded: size * 0.25, square: 0 }[i.stampShape] ?? size / 2;
 
   const shapes = positions.map(({ x, y }, n) => {
@@ -74,8 +85,8 @@ export async function renderStrip(i: StripInput): Promise<Buffer> {
     const filled = reward ? stamps >= needed : n < stamps;
     const fill = filled ? 'rgba(255,255,255,0.94)' : 'rgba(255,255,255,0.55)';
     const ring = reward ? `stroke="${i.color}" stroke-width="4" stroke-dasharray="10 7"` : '';
-    // No stamp icon: a brand-colour dot marks the stamp, visible on any background.
-    const dot = filled && !reward && !stampIcon
+    // No logo or stamp icon: a brand-colour dot marks the stamp, visible on any background.
+    const dot = filled && !reward && !logo && !stampIcon
       ? `<circle cx="${x + size / 2}" cy="${y + size / 2}" r="${size * 0.28}" fill="${i.color}"/>`
       : '';
     // inset by 2 so the reward ring's stroke stays inside the slot
@@ -86,11 +97,11 @@ export async function renderStrip(i: StripInput): Promise<Buffer> {
     '<defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity="0.25"/></filter></defs>' +
     `<g filter="url(#s)">${shapes.join('')}</g></svg>`;
 
-  const px = Math.round(size * 0.65);
   const off = Math.round((size - px) / 2);
   const marks = await Promise.all(
     positions.flatMap(({ x, y }, n) => {
       const reward = n === needed;
+      if (logo && !reward && n < stamps) return [Promise.resolve({ input: logo, left: x + off, top: y + off })];
       const key = reward ? rewardIcon : n < stamps ? stampIcon : '';
       return key ? [icon(key, px).then((input) => ({ input, left: x + off, top: y + off }))] : [];
     }),
@@ -123,11 +134,7 @@ export async function renderAppIcon(px: number, shop: { color: string; stampIcon
   let art: Buffer | undefined;
   if (logo) {
     const side = Math.round(px * 0.8);
-    art = await sharp(logo)
-      .resize(side, side, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .png()
-      .toBuffer()
-      .catch(() => undefined); // broken upload: fall back to the colour tile
+    art = await fitLogo(logo, side); // broken upload: fall back to the colour tile
   }
   if (!art) {
     bg = shop.color;
@@ -164,7 +171,7 @@ export class StripController {
     // Keyed by the shop's version, not the request's ?v=, so a random v can't force renders.
     const stamps = Math.max(0, Math.min(Number(m[1]), shop.slots - 1));
     const key = `${id}:${shop.updatedAt.getTime()}:${stamps}`;
-    send(res, await cached(key, () => renderStrip({
+    send(res, await cached(key, async () => renderStrip({
       template: shop.template ?? '',
       color: shop.color,
       slots: shop.slots,
@@ -172,6 +179,8 @@ export class StripController {
       stampShape: shop.stampShape ?? 'circle',
       stampIcon: shop.stampIcon ?? '',
       rewardIcon: shop.rewardIcon ?? '',
+      // read only when drawing: up to 200 KB
+      logo: shop.logoStamp ? ((await this.shops.findById(id, { logo: 1 }))?.logo?.data ?? undefined) : undefined,
     })));
   }
 
