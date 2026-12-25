@@ -1,10 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { JoinIntro, Themed, useTheme } from '@/designs/public';
+import { Icon } from '@/designs/ui';
 import { api, ApiError } from '@/lib/api';
 import { LangSwitch, useLang, useT, type Key } from '@/lib/i18n';
+import { validPhone } from '@/lib/phone';
 import type { Shop } from '@/lib/types';
 import { ShopHeader } from '@/lib/ui';
 import { useApi } from '@/lib/useApi';
@@ -14,22 +17,10 @@ type Errors = Partial<Record<Field, Key>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Same rule as normalizePhone in backend/src/phone.ts.
-function validPhone(input: string) {
-  // "+49 (0)151": the 0 in brackets is only dialled inside the country.
-  let s = input.trim().replace(/^((?:\+|00)[\d\s]+)\(0\)/, '$1').replace(/[\s\-/().]/g, '');
-  if (s.startsWith('00')) s = `+${s.slice(2)}`;
-  else if (s.startsWith('0')) s = `+49${s.slice(1)}`;
-  else if (!s.startsWith('+')) s = `+49${s}`;
-  s = s.replace(/^\+490+/, '+49'); // "+49 0151": no German number has a 0 after +49
-  return /^\+[1-9]\d{6,14}$/.test(s);
-}
-
 /** `submit` adds the "email or phone" rule, which only makes sense once both were seen. */
 function validate(form: FormData, submit: boolean): Errors {
   const get = (f: Field) => String(form.get(f) ?? '').trim();
   const errors: Errors = {};
-  if (!get('name')) errors.name = 'nameRequired';
   if (get('phone') && !validPhone(get('phone'))) errors.phone = 'invalidPhone';
   if (get('email') && !EMAIL.test(get('email'))) errors.email = 'invalidEmail';
   if (submit && !get('email') && !get('phone')) errors.email = 'emailRequired';
@@ -50,6 +41,22 @@ const byOwner = () => new URLSearchParams(window.location.search).has('owner');
 
 const invalidClass = (bad: boolean) => (bad ? 'border-red-600 focus:border-red-600 focus:ring-red-600' : '');
 
+/** "By continuing you accept the {terms}…" with the two links filled in. */
+function TermsLine() {
+  const t = useT();
+  const links: Record<string, ReactNode> = {
+    '{terms}': <Link href="/agb" className="underline">{t('termsLink')}</Link>,
+    '{privacy}': <Link href="/datenschutz" className="underline">{t('privacyLink')}</Link>,
+  };
+  return (
+    <p className="text-center text-sm text-zinc-600">
+      {t('termsLine')
+        .split(/(\{\w+\})/)
+        .map((part, i) => <Fragment key={i}>{links[part] ?? part}</Fragment>)}
+    </p>
+  );
+}
+
 export default function JoinPage() {
   const t = useT();
   const { lang } = useLang();
@@ -63,6 +70,12 @@ export default function JoinPage() {
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [isIos, setIsIos] = useState(true);
+
+  // Google Wallet doesn't exist on iPhone.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value
+  useEffect(() => setIsIos(/iPhone|iPad|iPod/.test(navigator.userAgent)), []);
 
   // Same phone already joined this shop: go straight to the card.
   useEffect(() => {
@@ -73,13 +86,41 @@ export default function JoinPage() {
   if (loadError) return <p className="p-6">{t('notFound')}</p>;
   if (!shop) return null;
 
+  const wallet = shop.walletAvailable && !isIos;
+  // An owner adding a customer always fills in the form.
+  const showForm = formOpen || byOwner();
+
+  /** First button: a card without any details, straight into Google Wallet where that works. */
+  async function joinWithoutDetails() {
+    setBusy(true);
+    setError('');
+    let token: string;
+    try {
+      ({ token } = await api<{ token: string }>(`/shops/${shopId}/join`, { body: { lang } }));
+    } catch {
+      setError('somethingWrong');
+      return setBusy(false);
+    }
+    localStorage.setItem(`card:${shopId}`, token);
+    if (wallet) {
+      try {
+        const { url } = await api<{ url: string }>(`/cards/${token}/wallet`);
+        window.location.href = url;
+        return;
+      } catch {
+        // The card exists; its page shows it and has the Wallet button to try again.
+      }
+    }
+    router.push(`/card/${token}${query}`);
+  }
+
   async function join(form: FormData) {
     const phone = String(form.get('phone') ?? '').trim();
     const email = String(form.get('email') ?? '').trim();
     const found = validate(form, true);
     setSubmitted(true);
     setErrors(found);
-    const first = (['name', 'email', 'phone', 'optIn'] as const).find((f) => found[f]);
+    const first = (['email', 'phone', 'optIn'] as const).find((f) => found[f]);
     if (first) return formRef.current?.querySelector<HTMLInputElement>(`[name=${first}]`)?.focus();
     setBusy(true);
     setError('');
@@ -132,66 +173,113 @@ export default function JoinPage() {
             <ShopHeader shop={shop} />
           </>
         )}
-        <form
-          ref={formRef}
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            void join(new FormData(e.currentTarget));
-          }}
-          onBlur={(e) => recheck(e, true)}
-          onChange={(e) => recheck(e, false)}
-          className="flex flex-col gap-4"
-        >
-          {(
-            [
-              ['name', 'yourName', 'text', 'given-name'],
-              ['email', 'email', 'email', 'email'],
-              ['phone', 'phone', 'tel', 'tel'],
-            ] as const
-          ).map(([name, label, type, autoComplete]) => (
-            <Fragment key={name}>
-              {name === 'phone' && (
-                <p className="flex items-center gap-3 text-sm uppercase text-zinc-500 before:h-px before:flex-1 before:bg-zinc-200 after:h-px after:flex-1 after:bg-zinc-200">
-                  {t('or')}
+        {showForm ? (
+          <>
+            {!byOwner() && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFormOpen(false);
+                  setErrors({});
+                  setSubmitted(false);
+                  setError('');
+                }}
+                className={theme ? 'back' : 'btn-secondary btn-sm self-start'}
+              >
+                {theme ? <Icon name="back" /> : '←'} <span>{t('back')}</span>
+              </button>
+            )}
+            <form
+              ref={formRef}
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                void join(new FormData(e.currentTarget));
+              }}
+              onBlur={(e) => recheck(e, true)}
+              onChange={(e) => recheck(e, false)}
+              className="flex flex-col gap-4"
+            >
+              {(
+                [
+                  ['email', 'email', 'email', 'email'],
+                  ['phone', 'phone', 'tel', 'tel'],
+                  ['name', 'yourName', 'text', 'given-name'],
+                ] as const
+              ).map(([name, label, type, autoComplete]) => (
+                <Fragment key={name}>
+                  {name === 'phone' && (
+                    <p className="flex items-center gap-3 text-sm uppercase text-zinc-500 before:h-px before:flex-1 before:bg-zinc-200 after:h-px after:flex-1 after:bg-zinc-200">
+                      {t('or')}
+                    </p>
+                  )}
+                  <div className="flex flex-col gap-1">
+                    <input
+                      name={name}
+                      placeholder={t(label)}
+                      aria-label={t(label)}
+                      type={type}
+                      maxLength={name === 'name' ? 80 : undefined}
+                      autoComplete={autoComplete}
+                      aria-invalid={!!errors[name]}
+                      aria-describedby={errors[name] ? `${name}-error` : undefined}
+                      className={`input ${invalidClass(!!errors[name])}`}
+                    />
+                    {errors[name] && <FieldError id={`${name}-error`}>{t(errors[name])}</FieldError>}
+                  </div>
+                </Fragment>
+              ))}
+              <label className="flex gap-2 text-sm">
+                <input
+                  name="optIn"
+                  type="checkbox"
+                  aria-invalid={!!errors.optIn}
+                  aria-describedby={errors.optIn ? 'optIn-error' : undefined}
+                  className="mt-1"
+                />
+                <span>{t('optIn')}</span>
+              </label>
+              {errors.optIn && <FieldError id="optIn-error">{t(errors.optIn)}</FieldError>}
+              {error && (
+                <p role="alert" className="text-red-700">
+                  {t(error)}
                 </p>
               )}
-              <div className="flex flex-col gap-1">
-                <input
-                  name={name}
-                  placeholder={t(label)}
-                  aria-label={t(label)}
-                  type={type}
-                  maxLength={name === 'name' ? 80 : undefined}
-                  autoComplete={autoComplete}
-                  aria-invalid={!!errors[name]}
-                  aria-describedby={errors[name] ? `${name}-error` : undefined}
-                  className={`input ${invalidClass(!!errors[name])}`}
-                />
-                {errors[name] && <FieldError id={`${name}-error`}>{t(errors[name])}</FieldError>}
-              </div>
-            </Fragment>
-          ))}
-          <label className="flex gap-2 text-sm">
-            <input
-              name="optIn"
-              type="checkbox"
-              aria-invalid={!!errors.optIn}
-              aria-describedby={errors.optIn ? 'optIn-error' : undefined}
-              className="mt-1"
-            />
-            <span>{t('optIn')}</span>
-          </label>
-          {errors.optIn && <FieldError id="optIn-error">{t(errors.optIn)}</FieldError>}
-          {error && (
-            <p role="alert" className="text-red-700">
-              {t(error)}
-            </p>
-          )}
-          <button disabled={busy} className="btn" style={theme ? undefined : { background: shop.color }}>
-            {t('getCard')}
-          </button>
-        </form>
+              <button disabled={busy} className="btn" style={theme ? undefined : { background: shop.color }}>
+                {t('getCard')}
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={joinWithoutDetails}
+              className={`btn rounded-full py-3 ${wallet ? 'bg-black' : ''}`}
+              style={theme || wallet ? undefined : { background: shop.color }}
+            >
+              {t(wallet ? 'addToWallet' : 'getMyCard')}
+            </button>
+            <TermsLine />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setError('');
+                setFormOpen(true);
+              }}
+              className="btn-secondary rounded-full py-3"
+            >
+              {t('createAccount')}
+            </button>
+            {error && (
+              <p role="alert" className="text-red-700">
+                {t(error)}
+              </p>
+            )}
+          </div>
+        )}
       </main>
     </Themed>
   );

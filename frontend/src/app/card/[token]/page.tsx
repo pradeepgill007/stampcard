@@ -4,7 +4,9 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Themed, useTheme } from '@/designs/public';
 import { Icon, Slots } from '@/designs/ui';
+import { AddPhone } from '@/lib/AddPhone';
 import { api } from '@/lib/api';
+import { formatCardNumber } from '@/lib/cardName';
 import { LangSwitch, useLang, useT, type Lang } from '@/lib/i18n';
 import { PushButton } from '@/lib/PushButton';
 import { QrCode } from '@/lib/qr';
@@ -77,6 +79,7 @@ export default function CardPage() {
 
   const { shop } = card;
   const needed = stampsNeeded(shop);
+  const number = card.number && `${t('cardNumber')} ${formatCardNumber(card.number)}`;
   const saveLang = (lang: Lang) => api(`/cards/${token}`, { method: 'PATCH', body: { lang } });
   return (
     <>
@@ -102,7 +105,7 @@ export default function CardPage() {
           {theme ? (
             <section className="card">
               <div className="who">
-                <h2>{card.name}</h2>
+                <h2>{card.name || t('appName')}</h2>
               </div>
               <p className="tally" data-wide={needed > 9 || undefined}>
                 <b key={card.stamps}>{Math.min(card.stamps, needed)}</b> <i>/</i> <span>{needed}</span>
@@ -116,6 +119,7 @@ export default function CardPage() {
               )}
               <div className="code">
                 <QrCode value={card.scanCode} />
+                {number && <p>{number}</p>}
                 <p>{t('showAtCounter')}</p>
               </div>
             </section>
@@ -129,7 +133,7 @@ export default function CardPage() {
               stripSrc={stripUrl(shop, card.stamps)}
               heading="h1"
             >
-              <p className="self-stretch text-center font-medium">{card.name}</p>
+              {card.name && <p className="self-stretch text-center font-medium">{card.name}</p>}
               {card.rewardReady && (
                 <p className="self-stretch rounded-lg p-3 text-center font-medium text-white" style={{ background: shop.color }}>
                   🎁 {t('rewardReady')}
@@ -138,6 +142,7 @@ export default function CardPage() {
               <div className="rounded-xl bg-white p-2">
                 <QrCode value={card.scanCode} className="w-52" />
               </div>
+              {number && <p className="font-medium">{number}</p>}
               <p className="text-sm" style={{ color: shop.look.muted }}>{t('showAtCounter')}</p>
             </StampCard>
           )}
@@ -145,6 +150,15 @@ export default function CardPage() {
             <button type="button" disabled={walletBusy} onClick={addToWallet} className="btn rounded-full bg-black py-3">
               {t('addToWallet')}
             </button>
+          )}
+          {!card.hasPhone && !card.hasEmail && (
+            <AddPhone
+              token={token}
+              onAdded={() => {
+                setNotice(t('phoneAdded'));
+                reload();
+              }}
+            />
           )}
           {card.pushKey && card.optIn && !card.unsubscribed && <PushButton token={token} vapidKey={card.pushKey} />}
           <p className="text-sm text-zinc-600">{t('saveCardHint')}</p>

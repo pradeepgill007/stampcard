@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { ownerListName } from '@/lib/cardName';
 import { useLang, useT } from '@/lib/i18n';
 import { ago } from '@/lib/time';
 import type { OwnerCard, Shop } from '@/lib/types';
@@ -37,7 +38,7 @@ export default function CustomersPage() {
         {shown.map((c) => (
           <li key={c.id}>
             <Link href={`/owner/customers/${c.id}`} className="flex items-center gap-3 p-3">
-              <span className="flex-1 font-medium">{c.name}</span>
+              <span className="flex-1 font-medium">{ownerListName(c, t)}</span>
               <span className="text-sm" style={{ color: shop.color }}>
                 {c.rewardReady ? '🎁' : `${c.stamps}/${stampsNeeded(shop)}`}
               </span>

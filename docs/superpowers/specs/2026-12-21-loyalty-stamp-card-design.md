@@ -54,7 +54,9 @@ Admin page to create and edit shops:
 
 ### Customer
 
-**Join:** scan the shop's join QR → web form: name, email or phone (**at least one required**; if both are empty the form marks email as required), a marketing opt-in checkbox (**required to join**, at the owner's request; note GDPR Art. 7(4) coupling ban makes such consent legally doubtful) → card created → page offers:
+**Join (changed 2026-12-25):** the join QR opens a screen with two buttons. "Add to Google Wallet" ("Get my card" on iPhone or without Wallet) makes a card with no details and no marketing consent, so it gets no offers. "Create account" opens the form below, where the name is now optional. Every card has a 6-digit number, unique per shop, which the owner can search. A card without phone or email needs its QR scanned to give the reward.
+
+**Create account:** web form: name, email or phone (**at least one required**; if both are empty the form marks email as required), a marketing opt-in checkbox (**required to join**, at the owner's request; note GDPR Art. 7(4) coupling ban makes such consent legally doubtful) → card created → page offers:
 
 - "Add to Google Wallet" (shown on Android / where supported)
 - the web card itself (a personal link; prompt to add it to the home screen / bookmark it; if email given, the link is emailed too)

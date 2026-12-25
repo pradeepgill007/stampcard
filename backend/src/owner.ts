@@ -11,6 +11,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model, Types } from 'mongoose';
 import { z } from 'zod';
 import { Auth, ShopId } from './auth.js';
+import { parseCardNumber } from './card-number.js';
 import { stampsNeeded, type Card, type Event, type Shop } from './models.js';
 import { normalizePhone } from './phone.js';
 import { ObjectIdParam, publicShop } from './shops.js';
@@ -24,6 +25,7 @@ const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function ownerCard(card: Card, shop: Shop) {
   return {
     id: card._id.toString(),
+    number: card.number,
     name: card.name,
     phone: card.phone,
     email: card.email,
@@ -116,15 +118,17 @@ export class OwnerController {
     return this.view(card, await this.shop(shopId));
   }
 
-  /** Backup: look up by phone or email. */
+  /** Backup: look up by card number, phone or email. */
   @Get('search')
   async search(
     @ShopId() shopId: Types.ObjectId,
     @Query('q', { schema: z.string().trim().min(3).max(100) }) q: string,
   ) {
     const phone = normalizePhone(q);
+    const number = parseCardNumber(q);
     const or: object[] = [{ email: { $regex: escapeRegex(q.toLowerCase()) } }];
     if (phone) or.push({ phone: { $regex: escapeRegex(phone) } });
+    if (number) or.push({ number });
     const cards = await this.cards.find({ shopId, $or: or }).limit(10);
     const shop = await this.shop(shopId);
     return cards.map((c) => ownerCard(c, shop));

@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { createSign } from 'node:crypto';
+import { formatCardNumber } from './card-number.js';
 import { appUrl } from './mail.js';
 import { stampsNeeded, type Card, type Shop } from './models.js';
 import { lookOf, stripVersion } from './templates.js';
@@ -101,12 +102,16 @@ function objectResource(card: Card, shop: Shop) {
     id: objectId(card),
     classId: classId(shop),
     state: 'ACTIVE',
-    accountName: card.name,
+    accountName: card.name ?? undefined,
     loyaltyPoints: {
       label: de ? 'Stempel' : 'Stamps',
       balance: { string: `${stamps}/${needed}` },
     },
-    barcode: { type: 'QR_CODE', value: card.scanCode },
+    barcode: {
+      type: 'QR_CODE',
+      value: card.scanCode,
+      alternateText: card.number ? formatCardNumber(card.number) : undefined, // shown under the QR
+    },
     // Same strip image as the web card; a new URL per stamp count, so Google refetches.
     heroImage: {
       sourceUri: {

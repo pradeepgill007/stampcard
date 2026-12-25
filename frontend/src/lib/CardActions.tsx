@@ -20,10 +20,12 @@ export function errorText(e: unknown, t: ReturnType<typeof useT>) {
 export function CardActions({
   view,
   onChange,
+  scanned,
   children,
 }: {
   view: CardView;
   onChange: (v: CardView) => void;
+  scanned?: boolean; // opened by scanning the customer's card, not from the list
   children?: React.ReactNode; // shown right below the stamp/reward button
 }) {
   const t = useT();
@@ -34,6 +36,8 @@ export function CardActions({
   // Always shown: the customer scans it to (re)open their card on their own phone.
   const { data: link } = useApi<{ token: string }>(`/owner/cards/${card.id}/link`);
   const [busy, setBusy] = useState(false);
+  // Found by card number only: anyone could have read that number out, so a reward needs the scan.
+  const needsScan = !scanned && !card.phone && !card.email;
 
   // Hide the undo button when its 10 minutes are up.
   useEffect(() => {
@@ -62,7 +66,9 @@ export function CardActions({
       {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">{message}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
 
-      {card.rewardReady ? (
+      {card.rewardReady && needsScan ? (
+        <p className="rounded-lg bg-green-50 p-3 text-green-800">{t('scanForReward')}</p>
+      ) : card.rewardReady ? (
         <button type="button" disabled={busy} className="btn py-4 text-lg" onClick={() => act(`/owner/cards/${card.id}/reward`, t('rewardGiven'))}>
           <span aria-hidden="true">🎁</span> {t('giveReward')}
         </button>

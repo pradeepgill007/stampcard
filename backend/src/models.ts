@@ -41,7 +41,8 @@ export const CardSchema = new Schema(
     // owner to scan; a photo of it can't open or delete the card.
     token: { type: String, required: true, unique: true },
     scanCode: { type: String, required: true, unique: true },
-    name: { type: String, required: true, trim: true },
+    number: String, // short, unique per shop (card-number.ts)
+    name: { type: String, trim: true }, // optional, like phone and email
     phone: String, // E.164
     email: { type: String, lowercase: true, trim: true },
     lang: { type: String, enum: ['de', 'en'], default: 'de' },
@@ -68,6 +69,10 @@ CardSchema.index(
 CardSchema.index(
   { shopId: 1, email: 1 },
   { unique: true, partialFilterExpression: { email: { $type: 'string' } } },
+);
+CardSchema.index(
+  { shopId: 1, number: 1 },
+  { unique: true, partialFilterExpression: { number: { $type: 'string' } } },
 );
 export type Card = InferSchemaType<typeof CardSchema> & { _id: Types.ObjectId };
 

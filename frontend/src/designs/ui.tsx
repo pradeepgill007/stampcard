@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { CardActions } from '@/lib/CardActions';
+import { ownerCardName, ownerCardNumber } from '@/lib/cardName';
 import { LangSwitch, useT } from '@/lib/i18n';
 import { LogoutButton } from '@/lib/LogoutButton';
 import type { CardView, Shop } from '@/lib/types';
@@ -117,20 +118,23 @@ export function CardPanel({
   contact,
   footnote,
   onChange,
+  scanned,
 }: {
   shop: Shop;
   view: CardView;
   contact: (string | undefined)[];
   footnote?: string;
   onChange: (v: CardView) => void;
+  scanned?: boolean;
 }) {
+  const t = useT();
   const { card } = view;
   const needed = stampsNeeded(shop);
   return (
     <section className="card">
       <div className="who">
-        <h2>{card.name}</h2>
-        {contact.map((c) => c && <p key={c}>{c}</p>)}
+        <h2>{ownerCardName(card, t)}</h2>
+        {[ownerCardNumber(card, t), ...contact].map((c) => c && <p key={c}>{c}</p>)}
       </div>
       <p className="tally" data-wide={needed > 9 || undefined}>
         <b key={card.stamps}>{card.stamps}</b> <i>/</i> <span>{needed}</span>
@@ -138,7 +142,7 @@ export function CardPanel({
       <Slots shop={shop} stamps={card.stamps} />
       {footnote && <p className="footnote">{footnote}</p>}
       <div className="actions">
-        <CardActions view={view} onChange={onChange} />
+        <CardActions view={view} onChange={onChange} scanned={scanned} />
       </div>
     </section>
   );

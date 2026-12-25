@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { Icon, Punches } from '@/designs/ui';
 import { api } from '@/lib/api';
+import { ownerListName } from '@/lib/cardName';
 import { useLang, useT } from '@/lib/i18n';
 import { ago } from '@/lib/time';
 import type { OwnerCard, Shop } from '@/lib/types';
@@ -43,7 +44,7 @@ export default function CustomersPage() {
         {shown.map((c) => (
           <li key={c.id}>
             <Link href={`/owner${n}/customers/${c.id}`} className="row">
-              <span className="name">{c.name}</span>
+              <span className="name">{ownerListName(c, t)}</span>
               <Punches stamps={c.stamps} needed={needed} />
               {c.rewardReady ? (
                 <span className="ready">

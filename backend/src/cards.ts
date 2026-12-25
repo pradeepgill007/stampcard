@@ -7,6 +7,7 @@ import {
   Get,
   HttpCode,
   NotFoundException,
+  OnModuleInit,
   Param,
   Patch,
   Post,
@@ -15,19 +16,25 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { z } from 'zod';
 import { randomToken } from './auth.js';
+import { newCardNumber } from './card-number.js';
 import { appUrl, sendMail } from './mail.js';
 import { stampsNeeded, type Card, type Event, type Shop } from './models.js';
 import { normalizePhone } from './phone.js';
 import { PushSub, pushKey } from './push.js';
 import { deactivateCard, saveUrl, syncCard, walletAvailable } from './wallet.js';
-import { ObjectIdParam, publicShop } from './shops.js';
+import { isDuplicate, ObjectIdParam, publicShop } from './shops.js';
 
 const Lang = z.enum(['de', 'en']);
 const Token = z.string().regex(/^[A-Za-z0-9_-]{32}$/);
 
-const JoinBody = z
+/**
+ * Two ways to join: with no details at all (the "Add to Google Wallet" / "Get my
+ * card" button), or with the create-account form: phone or email, name optional,
+ * offers accepted (owner's decision, see design doc).
+ */
+export const JoinBody = z
   .object({
-    name: z.string().trim().min(1).max(80),
+    name: z.string().trim().max(80).optional().transform((v) => v || undefined),
     phone: z.string().trim().max(30).optional().transform((v) => v || undefined),
     email: z
       .string()
@@ -37,12 +44,14 @@ const JoinBody = z
       .transform((v) => v || undefined)
       .pipe(z.string().email().optional()),
     lang: Lang,
-    optIn: z.literal(true), // required to join (owner's decision, see design doc)
+    optIn: z.boolean().default(false),
   })
-  .refine((b) => b.phone || b.email, { message: 'phone or email required' });
+  .refine((b) => b.phone || b.email || !(b.name || b.optIn), { message: 'phone or email required' })
+  .refine((b) => b.optIn || !(b.phone || b.email), { message: 'optIn required' });
 
 export function publicCard(card: Card, shop: Shop) {
   return {
+    number: card.number,
     name: card.name,
     stamps: card.stamps,
     rewards: card.rewards,
@@ -50,6 +59,7 @@ export function publicCard(card: Card, shop: Shop) {
     scanCode: card.scanCode,
     lang: card.lang,
     hasEmail: !!card.email,
+    hasPhone: !!card.phone,
     optIn: !!card.optInAt,
     unsubscribed: !!card.unsubscribedAt,
     walletAvailable: walletAvailable(shop),
@@ -64,7 +74,7 @@ const cardEmail = (card: Card, shop: Shop) => {
     ? {
         subject: `Deine Stempelkarte bei ${shop.name}`,
         text: [
-          `Hallo ${card.name},`,
+          card.name ? `Hallo ${card.name},` : 'Hallo,',
           '',
           `hier ist deine digitale Stempelkarte bei ${shop.name}:`,
           link,
@@ -75,7 +85,7 @@ const cardEmail = (card: Card, shop: Shop) => {
     : {
         subject: `Your stamp card at ${shop.name}`,
         text: [
-          `Hi ${card.name},`,
+          card.name ? `Hi ${card.name},` : 'Hi,',
           '',
           `here is your digital stamp card at ${shop.name}:`,
           link,
@@ -85,13 +95,33 @@ const cardEmail = (card: Card, shop: Shop) => {
       };
 };
 
+/** Runs `save` with a fresh card number; tries another one if the shop already uses it. */
+async function withNewNumber<T>(save: (number: string) => Promise<T>): Promise<T> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await save(newCardNumber());
+    } catch (e) {
+      const taken = isDuplicate(e) && 'number' in ((e as { keyPattern?: object }).keyPattern ?? {});
+      if (!taken || tries === 10) throw e;
+    }
+  }
+}
+
 @Controller()
-export class CardsController {
+export class CardsController implements OnModuleInit {
   constructor(
     @InjectModel('Shop') private shops: Model<Shop>,
     @InjectModel('Card') private cards: Model<Card>,
     @InjectModel('Event') private events: Model<Event>,
   ) {}
+
+  /** Cards made before card numbers existed get one at startup. */
+  async onModuleInit() {
+    await this.cards.init(); // the unique index must be there first
+    for await (const card of this.cards.find({ number: null })) {
+      await withNewNumber((number) => this.cards.updateOne({ _id: card._id, number: null }, { number }));
+    }
+  }
 
   private async shopOr404(id: unknown) {
     const shop = await this.shops.findById(id);
@@ -115,29 +145,27 @@ export class CardsController {
     if (phone === null) throw new BadRequestException(['phone: invalid']);
 
     // Don't hand out an existing card to whoever types its number/email.
-    const existing = await this.cards.findOne({
-      shopId,
-      $or: [
-        ...(phone ? [{ phone }] : []),
-        ...(body.email ? [{ email: body.email }] : []),
-      ],
-    });
+    const contact = [...(phone ? [{ phone }] : []), ...(body.email ? [{ email: body.email }] : [])];
+    const existing = contact.length ? await this.cards.findOne({ shopId, $or: contact }) : null;
     if (existing) {
       throw new ConflictException({
         field: phone && existing.phone === phone ? 'phone' : 'email',
       });
     }
 
-    const card = await this.cards.create({
-      shopId,
-      token: randomToken(),
-      scanCode: randomToken(),
-      name: body.name,
-      phone,
-      email: body.email,
-      lang: body.lang,
-      optInAt: body.optIn ? new Date() : undefined,
-    });
+    const card = await withNewNumber((number) =>
+      this.cards.create({
+        shopId,
+        token: randomToken(),
+        scanCode: randomToken(),
+        number,
+        name: body.name,
+        phone,
+        email: body.email,
+        lang: body.lang,
+        optInAt: body.optIn ? new Date() : undefined,
+      }),
+    );
     if (card.email) await sendMail({ to: card.email, ...cardEmail(card, shop) });
     return { token: card.token };
   }
@@ -170,6 +198,28 @@ export class CardsController {
     const card = await this.cards.findOneAndUpdate({ token }, { lang }, { new: true });
     if (!card) throw new NotFoundException();
     syncCard(card, await this.shopOr404(card.shopId)); // pass labels follow the language
+  }
+
+  /** A customer who joined without details adds a phone number, so the shop can find the card. */
+  @Post('cards/:token/phone')
+  @HttpCode(204)
+  async addPhone(
+    @Param('token', { schema: Token }) token: string,
+    @Body({ schema: z.object({ phone: z.string().trim().max(30) }) }) body: { phone: string },
+  ) {
+    const phone = normalizePhone(body.phone);
+    if (!phone) throw new BadRequestException(['phone: invalid']);
+    const card = await this.cardOr404(token);
+    try {
+      const { matchedCount } = await this.cards.updateOne(
+        { _id: card._id, phone: null, email: null },
+        { phone },
+      );
+      if (!matchedCount) throw new ConflictException({ code: 'has_contact' });
+    } catch (e) {
+      if (isDuplicate(e)) throw new ConflictException({ field: 'phone' });
+      throw e;
+    }
   }
 
   @Get('cards/:token/wallet')

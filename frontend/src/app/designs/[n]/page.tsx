@@ -78,6 +78,7 @@ export default function StampScreen() {
           contact={[card.phone ?? card.email]}
           footnote={`${t('rewardsEarned')}: ${card.rewards}`}
           onChange={setView}
+          scanned
         />
       )}
     </main>

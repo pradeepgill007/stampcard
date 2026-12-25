@@ -21,19 +21,22 @@ export type Shop = {
   look: Look;
   stripVersion: string;
   hasLogo: boolean;
+  walletAvailable: boolean; // Google Wallet is set up and the shop has a logo
   joinUrl: string;
   ownerEmail?: string;
   customers?: number; // only in the admin list
 };
 
 export type CustomerCard = {
-  name: string;
+  number?: string;
+  name?: string;
   stamps: number;
   rewards: number;
   rewardReady: boolean;
   scanCode: string;
   lang: 'de' | 'en';
   hasEmail: boolean;
+  hasPhone: boolean;
   optIn: boolean;
   unsubscribed: boolean;
   walletAvailable: boolean;
@@ -43,7 +46,8 @@ export type CustomerCard = {
 
 export type OwnerCard = {
   id: string;
-  name: string;
+  number?: string;
+  name?: string;
   phone?: string;
   email?: string;
   stamps: number;

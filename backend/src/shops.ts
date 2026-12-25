@@ -66,6 +66,7 @@ export function publicShop(s: Shop) {
     look: lookOf(s),
     stripVersion: stripVersion(s),
     hasLogo: !!s.logo?.data,
+    walletAvailable: walletAvailable(s),
     joinUrl: appUrl(`/join/${s._id.toString()}`),
   };
 }
@@ -73,7 +74,7 @@ export function publicShop(s: Shop) {
 /** Fields that change the strip image. */
 const DESIGN = ['color', 'slots', 'stampShape', 'stampIcon', 'logoStamp', 'rewardIcon', 'template'];
 
-const isDuplicate = (e: unknown) =>
+export const isDuplicate = (e: unknown) =>
   (e as { code?: number }).code === 11000;
 
 @Controller('admin/shops')

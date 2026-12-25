@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { CardActions } from '@/lib/CardActions';
+import { ownerCardName, ownerCardNumber } from '@/lib/cardName';
 import { useLang, useT, type Key } from '@/lib/i18n';
 import { dateTime } from '@/lib/time';
 import type { CardView, Shop } from '@/lib/types';
@@ -33,8 +34,9 @@ export default function CustomerPage() {
       <Link href="/owner/customers" className="btn-secondary btn-sm self-start">← {t('back')}</Link>
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm">
         <div className="grid grid-cols-2 items-center gap-2">
-          <p className="text-lg font-semibold break-words">{card.name}</p>
+          <p className="text-lg font-semibold break-words">{ownerCardName(card, t)}</p>
           <div className="text-right text-sm text-zinc-600 break-all">
+            {ownerCardNumber(card, t) && <p>{ownerCardNumber(card, t)}</p>}
             {card.phone && <p>{card.phone}</p>}
             {card.email && <p>{card.email}</p>}
           </div>
