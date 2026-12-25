@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   ],
   rewrites: async () => [
     { source: '/api/:path*', destination: `${apiUrl}/api/:path*` },
+    // Design previews of the owner app: /owner1 to 4
+    { source: '/owner:n(1|2|3|4)/:path*', destination: '/designs/:n/:path*' },
   ],
   turbopack: {
     rules: {

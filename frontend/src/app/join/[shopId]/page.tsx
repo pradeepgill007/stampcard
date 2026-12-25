@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { JoinIntro, Themed, useTheme } from '@/designs/public';
 import { api, ApiError } from '@/lib/api';
 import { LangSwitch, useLang, useT, type Key } from '@/lib/i18n';
 import type { Shop } from '@/lib/types';
@@ -53,6 +54,8 @@ export default function JoinPage() {
   const t = useT();
   const { lang } = useLang();
   const router = useRouter();
+  const theme = useTheme();
+  const query = theme ? `?theme=${theme}` : '';
   const { shopId } = useParams<{ shopId: string }>();
   const { data: shop, error: loadError } = useApi<Shop>(`/shops/${shopId}`);
   const [error, setError] = useState<Key | ''>('');
@@ -64,8 +67,8 @@ export default function JoinPage() {
   // Same phone already joined this shop: go straight to the card.
   useEffect(() => {
     const token = localStorage.getItem(`card:${shopId}`);
-    if (token && !byOwner()) router.replace(`/card/${token}`);
-  }, [shopId, router]);
+    if (token && !byOwner()) router.replace(`/card/${token}${query}`);
+  }, [shopId, router, query]);
 
   if (loadError) return <p className="p-6">{t('notFound')}</p>;
   if (!shop) return null;
@@ -90,9 +93,9 @@ export default function JoinPage() {
           optIn: form.get('optIn') === 'on',
         },
       });
-      if (byOwner()) return router.push('/owner/customers');
+      if (byOwner()) return router.push(`/owner${theme ?? ''}/customers`);
       localStorage.setItem(`card:${shopId}`, token);
-      router.push(`/card/${token}`);
+      router.push(`/card/${token}${query}`);
     } catch (e) {
       const status = e instanceof ApiError ? e.status : 0;
       const field = (e as ApiError).body as { field?: string } | null;
@@ -117,71 +120,79 @@ export default function JoinPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 p-6">
-      <div className="flex justify-end">
-        <LangSwitch />
-      </div>
-      <ShopHeader shop={shop} />
-      <form
-        ref={formRef}
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          void join(new FormData(e.currentTarget));
-        }}
-        onBlur={(e) => recheck(e, true)}
-        onChange={(e) => recheck(e, false)}
-        className="flex flex-col gap-4"
-      >
-        {(
-          [
-            ['name', 'yourName', 'text', 'given-name'],
-            ['email', 'email', 'email', 'email'],
-            ['phone', 'phone', 'tel', 'tel'],
-          ] as const
-        ).map(([name, label, type, autoComplete]) => (
-          <Fragment key={name}>
-            {name === 'phone' && (
-              <p className="flex items-center gap-3 text-sm uppercase text-zinc-500 before:h-px before:flex-1 before:bg-zinc-200 after:h-px after:flex-1 after:bg-zinc-200">
-                {t('or')}
-              </p>
-            )}
-            <div className="flex flex-col gap-1">
-              <input
-                name={name}
-                placeholder={t(label)}
-                aria-label={t(label)}
-                type={type}
-                maxLength={name === 'name' ? 80 : undefined}
-                autoComplete={autoComplete}
-                aria-invalid={!!errors[name]}
-                aria-describedby={errors[name] ? `${name}-error` : undefined}
-                className={`input ${invalidClass(!!errors[name])}`}
-              />
-              {errors[name] && <FieldError id={`${name}-error`}>{t(errors[name])}</FieldError>}
+    <Themed n={theme} shop={shop}>
+      <main className="mx-auto flex w-full max-w-sm flex-col gap-6 p-6">
+        {theme ? (
+          <JoinIntro n={theme} shop={shop} owner={byOwner()} />
+        ) : (
+          <>
+            <div className="flex justify-end">
+              <LangSwitch />
             </div>
-          </Fragment>
-        ))}
-        <label className="flex gap-2 text-sm">
-          <input
-            name="optIn"
-            type="checkbox"
-            aria-invalid={!!errors.optIn}
-            aria-describedby={errors.optIn ? 'optIn-error' : undefined}
-            className="mt-1"
-          />
-          <span>{t('optIn')}</span>
-        </label>
-        {errors.optIn && <FieldError id="optIn-error">{t(errors.optIn)}</FieldError>}
-        {error && (
-          <p role="alert" className="text-red-700">
-            {t(error)}
-          </p>
+            <ShopHeader shop={shop} />
+          </>
         )}
-        <button disabled={busy} className="btn" style={{ background: shop.color }}>
-          {t('getCard')}
-        </button>
-      </form>
-    </main>
+        <form
+          ref={formRef}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void join(new FormData(e.currentTarget));
+          }}
+          onBlur={(e) => recheck(e, true)}
+          onChange={(e) => recheck(e, false)}
+          className="flex flex-col gap-4"
+        >
+          {(
+            [
+              ['name', 'yourName', 'text', 'given-name'],
+              ['email', 'email', 'email', 'email'],
+              ['phone', 'phone', 'tel', 'tel'],
+            ] as const
+          ).map(([name, label, type, autoComplete]) => (
+            <Fragment key={name}>
+              {name === 'phone' && (
+                <p className="flex items-center gap-3 text-sm uppercase text-zinc-500 before:h-px before:flex-1 before:bg-zinc-200 after:h-px after:flex-1 after:bg-zinc-200">
+                  {t('or')}
+                </p>
+              )}
+              <div className="flex flex-col gap-1">
+                <input
+                  name={name}
+                  placeholder={t(label)}
+                  aria-label={t(label)}
+                  type={type}
+                  maxLength={name === 'name' ? 80 : undefined}
+                  autoComplete={autoComplete}
+                  aria-invalid={!!errors[name]}
+                  aria-describedby={errors[name] ? `${name}-error` : undefined}
+                  className={`input ${invalidClass(!!errors[name])}`}
+                />
+                {errors[name] && <FieldError id={`${name}-error`}>{t(errors[name])}</FieldError>}
+              </div>
+            </Fragment>
+          ))}
+          <label className="flex gap-2 text-sm">
+            <input
+              name="optIn"
+              type="checkbox"
+              aria-invalid={!!errors.optIn}
+              aria-describedby={errors.optIn ? 'optIn-error' : undefined}
+              className="mt-1"
+            />
+            <span>{t('optIn')}</span>
+          </label>
+          {errors.optIn && <FieldError id="optIn-error">{t(errors.optIn)}</FieldError>}
+          {error && (
+            <p role="alert" className="text-red-700">
+              {t(error)}
+            </p>
+          )}
+          <button disabled={busy} className="btn" style={theme ? undefined : { background: shop.color }}>
+            {t('getCard')}
+          </button>
+        </form>
+      </main>
+    </Themed>
   );
 }

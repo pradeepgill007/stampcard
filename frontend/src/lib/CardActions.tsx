@@ -64,7 +64,7 @@ export function CardActions({
 
       {card.rewardReady ? (
         <button type="button" disabled={busy} className="btn py-4 text-lg" onClick={() => act(`/owner/cards/${card.id}/reward`, t('rewardGiven'))}>
-          🎁 {t('giveReward')}
+          <span aria-hidden="true">🎁</span> {t('giveReward')}
         </button>
       ) : (
         <button type="button" disabled={busy} className="btn py-4 text-lg" onClick={() => act(`/owner/cards/${card.id}/stamp`, t('stampAdded'))}>
@@ -75,7 +75,7 @@ export function CardActions({
 
       {undo && (
         <button type="button" disabled={busy} className="btn-secondary" onClick={() => act(`/owner/events/${undo.id}/undo`, t('undone'))}>
-          ↩ {t('undo')}
+          <span aria-hidden="true">↩</span> {t('undo')}
         </button>
       )}
 

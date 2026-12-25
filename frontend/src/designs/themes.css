@@ -1,0 +1,338 @@
+/* Light themes 2, 3 and 4: the /owner1 layout and font. Two or three flat colours each.
+   .th holds what they share; a theme sets colours and shapes, its picture is in art.tsx. */
+.th {
+  --dw: 800;
+  --sw: 2.4;
+  --card: #fff;
+  --brand-ink: #fff;
+  --accent-ink: var(--ink);
+  --tool: color-mix(in srgb, var(--ink) 9%, var(--bg));
+  --tool-on: var(--brand);
+  --tool-on-ink: var(--brand-ink);
+  --edge: 0 solid transparent;
+  --lift: none;
+  --dock: var(--brand);
+  --dock-ink: var(--brand-ink);
+  --tab: var(--accent);
+  --tab-ink: var(--accent-ink);
+  --r-tab: var(--r-btn);
+  --stamp: 50%;
+  /* the picture's size; the label on it scales along. --y moves the label, in parts of the picture */
+  --pic: min(92vw, 56vh, 440px);
+  --y: 0;
+  --label: var(--ink);
+  --label-icon: var(--label);
+
+  h1,
+  h2,
+  .cta,
+  .tally {
+    letter-spacing: -0.02em;
+  }
+  .tab {
+    border-radius: var(--r-tab);
+    font-weight: 800;
+  }
+  .tab[aria-current] {
+    background: var(--tab);
+    color: var(--tab-ink);
+  }
+
+  .pic {
+    grid-area: 1 / 1;
+    width: var(--pic);
+    height: var(--pic);
+    transition: transform 0.5s var(--bounce);
+  }
+  .cta {
+    grid-area: 1 / 1;
+    flex-direction: column;
+    gap: calc(var(--pic) * 0.02);
+    color: var(--label);
+    font-size: calc(var(--pic) * 0.112);
+    line-height: 0.98;
+    translate: 0 calc(var(--pic) * var(--y));
+  }
+  .cta > span {
+    width: min-content;
+  }
+  .cta .icon {
+    order: 2;
+    width: calc(var(--pic) * 0.09);
+    height: calc(var(--pic) * 0.09);
+    color: var(--label-icon);
+  }
+  @media (hover: hover) {
+    .scan:hover .pic {
+      transform: scale(1.03) rotate(-2deg);
+    }
+    .btn:hover {
+      background: color-mix(in srgb, var(--brand) 85%, #000);
+    }
+    .btn-secondary:hover {
+      background: color-mix(in srgb, var(--accent) 35%, var(--card));
+    }
+    .row:hover .name {
+      color: var(--brand);
+    }
+  }
+  main[data-state='card'] .scan {
+    min-height: 80px;
+    border-radius: var(--r-btn);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  main[data-state='card'] .pic {
+    display: none;
+  }
+  main[data-state='card'] .cta {
+    flex-direction: row;
+    gap: 12px;
+    color: inherit;
+    font-size: 26px;
+    translate: none;
+  }
+  main[data-state='card'] .cta > span {
+    width: auto;
+  }
+  main[data-state='card'] .cta .icon {
+    order: 0;
+    width: 30px;
+    height: 30px;
+    color: inherit;
+  }
+
+  .card,
+  .compose,
+  .history,
+  .sent,
+  .list,
+  .sheet {
+    border: var(--edge);
+    border-radius: var(--r);
+    background: var(--card);
+    color: var(--card-ink);
+    box-shadow: var(--lift);
+  }
+  .sheet {
+    background: #fff;
+    color: #18181b;
+  }
+  .card,
+  .compose,
+  .history,
+  .sent {
+    padding: 26px 24px;
+  }
+  .tally,
+  .count {
+    color: var(--brand);
+  }
+  .btn {
+    font-size: 19px;
+    font-weight: 800;
+  }
+  .btn-secondary {
+    --soft: var(--card);
+    --soft-line: color-mix(in srgb, var(--ink) 30%, var(--card));
+  }
+  .actions .btn:has(> span),
+  .search .btn-secondary {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .list {
+    padding: 10px 22px;
+  }
+  .row {
+    padding-inline: 0;
+  }
+  .list li + li {
+    border-top: 1.5px solid var(--line);
+  }
+  .name {
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .count {
+    font-size: 22px;
+    font-weight: 800;
+  }
+  .ready {
+    border-radius: var(--r-btn);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .punches i {
+    max-width: 16px;
+    border-radius: var(--stamp);
+  }
+  .punches i[data-gift] {
+    background: color-mix(in srgb, var(--accent) 45%, var(--card));
+  }
+  .punches i[data-gift][data-on] {
+    background: var(--accent);
+  }
+
+  .stats dl > div {
+    align-items: center;
+    padding: 18px 12px 16px;
+    border: var(--edge);
+    border-radius: var(--r);
+    background: var(--brand);
+    box-shadow: var(--lift);
+    color: var(--brand-ink);
+    text-align: center;
+  }
+  .stats dl > div:nth-child(2) {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .stats dl > div:nth-child(3) {
+    background: var(--card);
+    color: var(--card-ink);
+  }
+  .stats dd {
+    --dd: clamp(40px, 12.5vw, 78px);
+    --digit: 0.6;
+  }
+
+  @media (max-width: 899px) {
+    .tabs {
+      background: var(--dock);
+      color: var(--dock-ink);
+    }
+    .tabs :focus-visible {
+      outline-color: currentColor;
+      outline-offset: -4px;
+    }
+  }
+  @media (min-width: 900px) {
+    --pic: min(70vh, 620px);
+    @media (hover: hover) {
+      .tab:hover:not([aria-current]) {
+        background: var(--tool);
+      }
+    }
+    main[data-state='card'] .cta {
+      flex-direction: column;
+      gap: 18px;
+      font-size: 48px;
+    }
+    main[data-state='card'] .cta > span {
+      width: min-content;
+    }
+    main[data-state='card'] .cta .icon {
+      width: 78px;
+      height: 78px;
+    }
+    .card,
+    .compose,
+    .history,
+    .sent {
+      padding: 34px;
+    }
+    .list {
+      padding: 14px 32px;
+    }
+    .stats dl {
+      gap: 18px;
+    }
+    .stats dl > div {
+      padding: 26px;
+    }
+  }
+}
+
+/* Tab bar that floats above the page */
+.d2 {
+  @media (max-width: 899px) {
+    .tabs.tabs {
+      inset: auto 12px calc(12px + env(safe-area-inset-bottom));
+      gap: 2px;
+      padding: 5px;
+      border-radius: calc(var(--r-tab) + 5px);
+    }
+    main {
+      padding-bottom: 120px;
+    }
+    &[data-nav] main[data-state='idle'],
+    &[data-nav] main[data-state='scanning'] {
+      padding-bottom: calc(86px + env(safe-area-inset-bottom));
+    }
+  }
+}
+
+/* 2 Minze: mint and coral, all pills */
+body:has(.d2) {
+  background: #dcf2e7;
+}
+.d2 {
+  --bg: #dcf2e7;
+  --ink: #0f3a31;
+  --brand: #15614f;
+  --accent: #ff9580;
+  --r: 32px;
+  --r-btn: 28px;
+  --y: -0.09;
+}
+
+/* 6 Tanne: forest green and brass, arches and fine lines */
+body:has(.d3) {
+  background: #f5f1e6;
+}
+.d3 {
+  --bg: #f5f1e6;
+  --ink: #15312a;
+  --brand: #1c4a3d;
+  --accent: #d0a95f;
+  --card: #fdfbf5;
+  --r: 4px;
+  --r-btn: 4px;
+  --edge: 1.5px solid #cdbf9f;
+  --stamp: 50% 50% 0 0;
+  --label: #fdfbf5;
+  --label-icon: #d0a95f;
+  --y: 0.02;
+
+  .stats dl > div {
+    border-radius: 999px 999px 4px 4px;
+    padding-top: 34px;
+  }
+}
+
+/* 9 Salbei: sage and blush, outlines instead of filled cards */
+body:has(.d4) {
+  background: #eaefe4;
+}
+.d4 {
+  --bg: #eaefe4;
+  --ink: #24331f;
+  --brand: #45603d;
+  --accent: #eebfae;
+  --card: #eaefe4;
+  --field: #f7f9f4;
+  --r: 22px;
+  --r-btn: 99px;
+  --r-tab: 22px;
+  --edge: 2px solid #45603d;
+  --stamp: 0 100%;
+  --dock: #eaefe4;
+  --dock-ink: var(--ink);
+
+  @media (max-width: 899px) {
+    .tabs {
+      border-top: 2px solid var(--brand);
+    }
+  }
+  .message .input,
+  fieldset label {
+    border-radius: 16px;
+  }
+}
+/* large stamps: a rounder leaf, so the whole logo fits */
+.d4 .slots {
+  --stamp: 0 50%;
+}
