@@ -34,7 +34,7 @@ export default function CustomerPage() {
         <Icon name="back" />
         <span>{t('back')}</span>
       </Link>
-      <CardPanel shop={shop} view={data} contact={[card.phone, card.email]} onChange={reload} />
+      <CardPanel shop={shop} view={data} contact={[card.phone, card.email]} onChange={reload} strip={n !== '1'} />
       <section className="history">
         <h2>{t('history')}</h2>
         <ul>
