@@ -68,7 +68,7 @@ export function publicCard(card: Card, shop: Shop) {
   };
 }
 
-const cardEmail = (card: Card, shop: Shop) => {
+export const cardEmail = (card: Card, shop: Shop) => {
   const link = appUrl(`/card/${card.token}`);
   return card.lang === 'de'
     ? {
@@ -94,6 +94,13 @@ const cardEmail = (card: Card, shop: Shop) => {
         ].join('\n'),
       };
 };
+
+/** Removes everything stored about a customer at this shop. */
+export async function deleteCard(card: Card, cards: Model<Card>, events: Model<Event>) {
+  await events.deleteMany({ cardId: card._id });
+  await cards.deleteOne({ _id: card._id });
+  deactivateCard(card);
+}
 
 /** Runs `save` with a fresh card number; tries another one if the shop already uses it. */
 async function withNewNumber<T>(save: (number: string) => Promise<T>): Promise<T> {
@@ -265,8 +272,6 @@ export class CardsController implements OnModuleInit {
   @HttpCode(204)
   async remove(@Param('token', { schema: Token }) token: string) {
     const card = await this.cardOr404(token);
-    await this.events.deleteMany({ cardId: card._id });
-    await card.deleteOne();
-    deactivateCard(card);
+    await deleteCard(card, this.cards, this.events);
   }
 }

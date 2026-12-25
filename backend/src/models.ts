@@ -25,6 +25,8 @@ export const ShopSchema = new Schema(
       trim: true,
     },
     ownerPasswordHash: { type: String, required: true },
+    // The admin set a temporary password; the owner must pick their own at the next login.
+    mustChangePassword: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
@@ -113,6 +115,7 @@ export const SessionSchema = new Schema({
   tokenHash: { type: String, required: true, unique: true },
   role: { type: String, enum: ['admin', 'owner'], required: true },
   shopId: Schema.Types.ObjectId,
+  mustChangePassword: Boolean, // logged in with a temporary password: nothing else works yet
   expiresAt: { type: Date, required: true, expires: 0 },
 });
 export type Session = InferSchemaType<typeof SessionSchema>;

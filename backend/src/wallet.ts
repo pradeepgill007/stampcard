@@ -176,7 +176,11 @@ export function syncCard(card: Card, shop: Shop) {
 export function deactivateCard(card: Card) {
   if (!card.walletAt) return;
   background('deactivateCard', () =>
-    call('PATCH', `/loyaltyObject/${objectId(card)}`, { state: 'INACTIVE' }),
+    call('PATCH', `/loyaltyObject/${objectId(card)}`, {
+      state: 'INACTIVE',
+      // Google can't delete a pass, so at least take the customer's name off it.
+      ...(card.name ? { accountName: '-' } : {}),
+    }),
   );
 }
 

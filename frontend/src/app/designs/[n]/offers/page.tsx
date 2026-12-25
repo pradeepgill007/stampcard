@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useLang, useT } from '@/lib/i18n';
 import type { Stats } from '@/lib/MonthStats';
+import { useViewOnly } from '@/lib/OwnerGate';
 import { dateTime } from '@/lib/time';
 import { useApi } from '@/lib/useApi';
 
@@ -18,6 +19,7 @@ type Offer = {
 // Logic as in app/owner/offers/page.tsx.
 export default function OffersPage() {
   const t = useT();
+  const viewOnly = useViewOnly();
   const { lang } = useLang();
   const { data: offers, reload } = useApi<Offer[]>('/owner/offers');
   const { data: reach } = useApi<{ all: number; inactive: number }>('/owner/offers/reach');
@@ -87,7 +89,7 @@ export default function OffersPage() {
         </fieldset>
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
-        <button disabled={busy} className="btn">{t('sendOffer')}</button>
+        <button disabled={busy || viewOnly} className="btn">{t('sendOffer')}</button>
       </form>
 
       <section className="sent">

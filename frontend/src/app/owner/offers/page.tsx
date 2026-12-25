@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useLang, useT } from '@/lib/i18n';
 import { MonthStats, type Stats } from '@/lib/MonthStats';
+import { useViewOnly } from '@/lib/OwnerGate';
 import { dateTime } from '@/lib/time';
 import { useApi } from '@/lib/useApi';
 
@@ -17,6 +18,7 @@ type Offer = {
 
 export default function OffersPage() {
   const t = useT();
+  const viewOnly = useViewOnly();
   const { lang } = useLang();
   const { data: offers, reload } = useApi<Offer[]>('/owner/offers');
   const { data: reach } = useApi<{ all: number; inactive: number }>('/owner/offers/reach');
@@ -67,7 +69,7 @@ export default function OffersPage() {
         </fieldset>
         {error && <p role="alert" className="text-red-700">{error}</p>}
         {notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">{notice}</p>}
-        <button disabled={busy} className="btn">{t('sendOffer')}</button>
+        <button disabled={busy || viewOnly} className="btn">{t('sendOffer')}</button>
       </form>
 
       <h2 className="font-semibold">{t('sentOffers')}</h2>

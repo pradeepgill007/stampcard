@@ -806,6 +806,15 @@
     }
   }
 
+  /* tabs share the header row: no room for the words yet */
+  @media (min-width: 900px) and (max-width: 1099px) {
+    .tools.tools > button {
+      width: 44px;
+      padding: 0 8px;
+      font-size: 0;
+    }
+  }
+
   @media (min-width: 900px) {
     --gut: 32px;
     --r: 24px;

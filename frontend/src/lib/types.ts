@@ -27,6 +27,12 @@ export type Shop = {
   customers?: number; // only in the admin list
 };
 
+/** GET /api/owner/shop */
+export type OwnerShop = Shop & {
+  viewOnly: boolean; // the admin is looking at the owner's app
+  mustChangePassword: boolean; // logged in with a temporary password
+};
+
 export type CustomerCard = {
   number?: string;
   name?: string;
@@ -55,6 +61,23 @@ export type OwnerCard = {
   rewardReady: boolean;
   lastVisitAt?: string;
   createdAt: string;
+};
+
+export type HistoryEntry = {
+  id: string;
+  type: 'stamp' | 'reward' | 'carryover';
+  count: number;
+  at: string;
+  undone: boolean;
+};
+
+/** GET /api/admin/cards/:id */
+export type SupportCard = {
+  shop: Shop;
+  card: OwnerCard;
+  link: string;
+  history: HistoryEntry[];
+  unusual: { count: number; at: string } | null;
 };
 
 export type CardView = {

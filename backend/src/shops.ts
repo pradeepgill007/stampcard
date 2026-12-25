@@ -14,8 +14,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Response } from 'express';
 import { isValidObjectId, type Model, type Types } from 'mongoose';
 import { z } from 'zod';
-import { Auth, hashPassword } from './auth.js';
-import type { Card, Shop } from './models.js';
+import { Auth, hashPassword, setTemporaryPassword } from './auth.js';
+import type { Card, Session, Shop } from './models.js';
 import { appUrl } from './mail.js';
 import { lookOf, stripVersion, templateByKey } from './templates.js';
 import { syncCard, syncShop, walletAvailable } from './wallet.js';
@@ -83,6 +83,7 @@ export class AdminShopsController {
   constructor(
     @InjectModel('Shop') private shops: Model<Shop>,
     @InjectModel('Card') private cards: Model<Card>,
+    @InjectModel('Session') private sessions: Model<Session>,
   ) {}
 
   @Get()
@@ -122,12 +123,10 @@ export class AdminShopsController {
     @Body({ schema: UpdateShop }) body: z.infer<typeof UpdateShop>,
   ) {
     const { ownerPassword, ...fields } = body;
-    const update = ownerPassword
-      ? { ...fields, ownerPasswordHash: await hashPassword(ownerPassword) }
-      : fields;
     try {
-      const shop = await this.shops.findByIdAndUpdate(id, update, { new: true });
+      const shop = await this.shops.findByIdAndUpdate(id, fields, { new: true });
       if (!shop) throw new NotFoundException();
+      if (ownerPassword) await setTemporaryPassword(shop, ownerPassword, this.shops, this.sessions);
       if (walletAvailable(shop)) {
         syncShop(shop);
         if (DESIGN.some((k) => k in fields)) await this.syncPasses(shop);

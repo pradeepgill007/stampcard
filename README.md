@@ -35,9 +35,11 @@ Without Gmail settings, emails are printed in the API's console instead of sent.
 | --------------------- | -------- | --------------------------------------------------------- |
 | `/login`              | admin, owners | One login page; admin goes to `/admin`, owners to `/owner` |
 | `/admin`              | admin    | Create and edit shops, print each shop's join QR          |
+| `/admin/shops/<id>/support` | admin | Find a customer; correct stamps, resend the link, merge, delete; owner's view and password reset |
 | `/owner`              | owner    | Scan a card or search by phone/email; stamp, give reward, undo |
 | `/owner/customers`    | owner    | Customer list, search by card number, phone or email, history per customer |
 | `/owner/offers`       | owner    | Send offers by email and Google Wallet                    |
+| `/owner/settings`     | owner    | Settings (the gear): change the password                  |
 | `/join/<shopId>`      | customer | Where the shop's join QR leads: a card without details, or create account |
 | `/card/<token>`       | customer | The customer's card: stamps, QR, wallet button            |
 | `/impressum`, `/datenschutz`, `/agb` | everyone | Legal pages: **fill in your own text** in `frontend/src/app/` |

@@ -7,7 +7,9 @@ import { CardActions } from '@/lib/CardActions';
 import { ownerCardName, ownerCardNumber } from '@/lib/cardName';
 import { LangSwitch, useT } from '@/lib/i18n';
 import { LogoutButton } from '@/lib/LogoutButton';
-import type { CardView, Shop } from '@/lib/types';
+import { OwnerGate } from '@/lib/OwnerGate';
+import { SettingsButton } from '@/lib/SettingsButton';
+import type { CardView, OwnerShop, Shop } from '@/lib/types';
 import { ICON_GROUPS, stampsNeeded } from '@/lib/ui';
 import { useApi } from '@/lib/useApi';
 
@@ -49,7 +51,7 @@ export function Shell({
   // Not usePathname: /ownerN is a rewrite, so server and browser would see different paths.
   const segment = useSelectedLayoutSegment();
   // Also wakes the API on Render's free plan as soon as the app opens.
-  const { data: shop } = useApi<Shop>('/owner/shop');
+  const { data: shop, reload } = useApi<OwnerShop>('/owner/shop');
   const tab = (to: string | null, icon: keyof typeof ICONS, label: string) => (
     <Link href={`/owner${n}${to ? `/${to}` : ''}`} aria-current={segment === to ? 'page' : undefined} className="tab">
       <Icon name={icon} />
@@ -63,6 +65,7 @@ export function Shell({
         <h1>{shop?.name}</h1>
         <div className="tools">
           <LangSwitch />
+          <SettingsButton shop={shop} base={`/owner${n}`} />
           <LogoutButton />
         </div>
       </header>
@@ -72,7 +75,9 @@ export function Shell({
         {tab('offers', 'offers', t('offers'))}
         {tab('qr', 'qr', t('joinQr'))}
       </nav>
-      {children}
+      <OwnerGate shop={shop} reload={reload}>
+        {children}
+      </OwnerGate>
     </div>
   );
 }

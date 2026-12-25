@@ -6,11 +6,12 @@ import {
   Param,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, Types } from 'mongoose';
 import { z } from 'zod';
-import { Auth, ShopId } from './auth.js';
+import { Auth, BeforePasswordChange, ShopId, type AuthedRequest } from './auth.js';
 import { parseCardNumber } from './card-number.js';
 import { stampsNeeded, type Card, type Event, type Shop } from './models.js';
 import { normalizePhone } from './phone.js';
@@ -22,7 +23,28 @@ export const UNDO_WINDOW_MS = 10 * 60_000;
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function ownerCard(card: Card, shop: Shop) {
+/** Finds a shop's customers by card number, phone or email. Also the admin's support search. */
+export function searchCards(cards: Model<Card>, shopId: Types.ObjectId, q: string) {
+  const phone = normalizePhone(q);
+  const number = parseCardNumber(q);
+  const or: object[] = [{ email: { $regex: escapeRegex(q.toLowerCase()) } }];
+  if (phone) or.push({ phone: { $regex: escapeRegex(phone) } });
+  if (number) or.push({ number });
+  return cards.find({ shopId, $or: or }).limit(10);
+}
+
+export const cardHistory = async (events: Model<Event>, card: Card) =>
+  (await events.find({ cardId: card._id }).sort({ createdAt: -1 }).limit(100)).map((e) => ({
+    id: e._id.toString(),
+    type: e.type,
+    count: e.count,
+    at: e.createdAt,
+    undone: !!e.undoneAt,
+  }));
+
+export const SearchQuery = z.string().trim().min(3).max(100);
+
+export function ownerCard(card: Card, shop: Shop) {
   return {
     id: card._id.toString(),
     number: card.number,
@@ -74,8 +96,13 @@ export class OwnerController {
   }
 
   @Get('shop')
-  async getShop(@ShopId() shopId: Types.ObjectId) {
-    return publicShop(await this.shop(shopId));
+  @BeforePasswordChange()
+  async getShop(@Req() { auth }: AuthedRequest) {
+    return {
+      ...publicShop(await this.shop(auth.shopId!)),
+      viewOnly: !!auth.viewOnly,
+      mustChangePassword: !!auth.mustChangePassword,
+    };
   }
 
   // ponytail: returns every customer; paginate if a shop passes a few thousand.
@@ -122,14 +149,9 @@ export class OwnerController {
   @Get('search')
   async search(
     @ShopId() shopId: Types.ObjectId,
-    @Query('q', { schema: z.string().trim().min(3).max(100) }) q: string,
+    @Query('q', { schema: SearchQuery }) q: string,
   ) {
-    const phone = normalizePhone(q);
-    const number = parseCardNumber(q);
-    const or: object[] = [{ email: { $regex: escapeRegex(q.toLowerCase()) } }];
-    if (phone) or.push({ phone: { $regex: escapeRegex(phone) } });
-    if (number) or.push({ number });
-    const cards = await this.cards.find({ shopId, $or: or }).limit(10);
+    const cards = await searchCards(this.cards, shopId, q);
     const shop = await this.shop(shopId);
     return cards.map((c) => ownerCard(c, shop));
   }
@@ -140,19 +162,9 @@ export class OwnerController {
     @Param('id', { schema: ObjectIdParam }) id: string,
   ) {
     const card = await this.card(shopId, id);
-    const history = await this.events
-      .find({ cardId: card._id })
-      .sort({ createdAt: -1 })
-      .limit(100);
     return {
       ...this.view(card, await this.shop(shopId)),
-      history: history.map((e) => ({
-        id: e._id.toString(),
-        type: e.type,
-        count: e.count,
-        at: e.createdAt,
-        undone: !!e.undoneAt,
-      })),
+      history: await cardHistory(this.events, card),
     };
   }
 

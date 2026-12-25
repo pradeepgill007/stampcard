@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
 import { useT } from './i18n';
+import { useViewOnly } from './OwnerGate';
 import { QrCode } from './qr';
 import type { CardView } from './types';
 import { useApi } from './useApi';
@@ -29,6 +30,7 @@ export function CardActions({
   children?: React.ReactNode; // shown right below the stamp/reward button
 }) {
   const t = useT();
+  const viewOnly = useViewOnly();
   const card = view.card;
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -66,7 +68,7 @@ export function CardActions({
       {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">{message}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
 
-      {card.rewardReady && needsScan ? (
+      {viewOnly ? null : card.rewardReady && needsScan ? (
         <p className="rounded-lg bg-green-50 p-3 text-green-800">{t('scanForReward')}</p>
       ) : card.rewardReady ? (
         <button type="button" disabled={busy} className="btn py-4 text-lg" onClick={() => act(`/owner/cards/${card.id}/reward`, t('rewardGiven'))}>

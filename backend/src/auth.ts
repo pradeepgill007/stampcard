@@ -1,13 +1,18 @@
 import {
   applyDecorators,
+  BadRequestException,
   Body,
   CanActivate,
   Controller,
   createParamDecorator,
+  Delete,
   ExecutionContext,
+  ForbiddenException,
   Get,
   HttpCode,
   Injectable,
+  NotFoundException,
+  Param,
   Post,
   Req,
   Res,
@@ -20,10 +25,11 @@ import {
 import { Reflector } from '@nestjs/core';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Request, Response } from 'express';
-import type { Model, Types } from 'mongoose';
+import { Types, type Model } from 'mongoose';
 import {
   createHash,
   randomBytes,
+  randomInt,
   scrypt as scryptCb,
   timingSafeEqual,
 } from 'node:crypto';
@@ -53,9 +59,18 @@ export async function verifyPassword(
 }
 
 export const randomToken = () => randomBytes(24).toString('base64url');
+
+/** Easy to read out or type: no l/1, o/0, i. */
+const TEMP_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
+export const temporaryPassword = () =>
+  Array.from({ length: 10 }, () => TEMP_CHARS[randomInt(TEMP_CHARS.length)]).join('');
+
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
 const COOKIE = 'sid';
+/** Set while the admin looks at a shop's owner app: the shop's id. Only counts with an admin login. */
+const VIEW_COOKIE = 'view';
+const VIEW_MS = 60 * 60_000;
 const SESSION_DAYS = 30;
 
 function readCookie(req: Request, name: string): string | undefined {
@@ -67,7 +82,13 @@ function readCookie(req: Request, name: string): string | undefined {
 
 type Role = 'admin' | 'owner';
 export type AuthedRequest = Request & {
-  auth: { role: Role; shopId?: Types.ObjectId };
+  auth: {
+    role: Role;
+    shopId?: Types.ObjectId;
+    sessionId?: Types.ObjectId;
+    viewOnly?: boolean; // the admin in an owner's view
+    mustChangePassword?: boolean;
+  };
 };
 
 @Injectable()
@@ -88,11 +109,26 @@ export class SessionGuard implements CanActivate {
           expiresAt: { $gt: new Date() },
         })
       : null;
+    if (session?.role === 'admin' && role === 'owner') {
+      const shopId = readCookie(req, VIEW_COOKIE);
+      if (!shopId || !/^[0-9a-f]{24}$/.test(shopId)) throw new UnauthorizedException();
+      if (req.method !== 'GET') throw new ForbiddenException({ code: 'view_only' });
+      req.auth = { role, shopId: new Types.ObjectId(shopId), viewOnly: true };
+      return true;
+    }
     if (!session || session.role !== role) throw new UnauthorizedException();
-    req.auth = { role, shopId: session.shopId ?? undefined };
+    const mustChangePassword = !!session.mustChangePassword;
+    if (mustChangePassword && !this.reflector.get<boolean>(BEFORE_CHANGE, ctx.getHandler())) {
+      throw new ForbiddenException({ code: 'change_password' });
+    }
+    req.auth = { role, shopId: session.shopId ?? undefined, sessionId: session._id, mustChangePassword };
     return true;
   }
 }
+
+const BEFORE_CHANGE = 'beforePasswordChange';
+/** Also works for an owner who still has to replace a temporary password. */
+export const BeforePasswordChange = () => SetMetadata(BEFORE_CHANGE, true);
 
 export const Auth = (role: Role) =>
   applyDecorators(SetMetadata('role', role), UseGuards(SessionGuard));
@@ -107,6 +143,42 @@ export const ShopId = createParamDecorator(
 const failures = new Map<string, { count: number; until: number }>();
 const MAX_FAILURES = 10;
 const LOCK_MS = 15 * 60_000;
+
+function lockedOut(key: string) {
+  const f = failures.get(key);
+  return !!f && f.count >= MAX_FAILURES && f.until > Date.now();
+}
+
+function addFailure(key: string) {
+  const f = failures.get(key);
+  failures.set(key, {
+    count: (f && f.until > Date.now() ? f.count : 0) + 1,
+    until: Date.now() + LOCK_MS,
+  });
+}
+
+/**
+ * The admin gives an owner a temporary password: ends every login of the shop
+ * (a new password alone would leave them working) and lifts a login lock.
+ */
+export async function setTemporaryPassword(
+  shop: Shop,
+  password: string,
+  shops: Model<Shop>,
+  sessions: Model<Session>,
+) {
+  await shops.updateOne(
+    { _id: shop._id },
+    { ownerPasswordHash: await hashPassword(password), mustChangePassword: true },
+  );
+  await sessions.deleteMany({ shopId: shop._id });
+  failures.delete(shop.ownerEmail);
+}
+
+const ChangePasswordBody = z.object({
+  current: z.string().max(200).default(''),
+  password: z.string().min(8).max(200),
+});
 
 const LoginBody = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -126,12 +198,11 @@ export class AuthController {
     @Body({ schema: LoginBody }) body: z.infer<typeof LoginBody>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const f = failures.get(body.email);
-    if (f && f.count >= MAX_FAILURES && f.until > Date.now()) {
+    if (lockedOut(body.email)) {
       throw new HttpException('Too many attempts', HttpStatus.TOO_MANY_REQUESTS);
     }
 
-    let session: { role: Role; shopId?: Types.ObjectId } | undefined;
+    let session: { role: Role; shopId?: Types.ObjectId; mustChangePassword?: boolean } | undefined;
     if (
       body.email === process.env.ADMIN_EMAIL?.toLowerCase() &&
       process.env.ADMIN_PASSWORD &&
@@ -141,13 +212,12 @@ export class AuthController {
     } else {
       const shop = await this.shops.findOne({ ownerEmail: body.email });
       if (shop && (await verifyPassword(body.password, shop.ownerPasswordHash))) {
-        session = { role: 'owner', shopId: shop._id };
+        session = { role: 'owner', shopId: shop._id, mustChangePassword: shop.mustChangePassword };
       }
     }
 
     if (!session) {
-      const count = (f && f.until > Date.now() ? f.count : 0) + 1;
-      failures.set(body.email, { count, until: Date.now() + LOCK_MS });
+      addFailure(body.email);
       throw new UnauthorizedException();
     }
     failures.delete(body.email);
@@ -162,7 +232,64 @@ export class AuthController {
       expires: expiresAt,
       path: '/',
     });
+    res.clearCookie(VIEW_COOKIE, { path: '/' });
     return { role: session.role };
+  }
+
+  /** The owner picks a new password; other phones logged in to the shop are logged out. */
+  @Post('password')
+  @HttpCode(204)
+  @Auth('owner')
+  @BeforePasswordChange()
+  async changePassword(
+    @Req() req: AuthedRequest,
+    @Body({ schema: ChangePasswordBody }) body: z.infer<typeof ChangePasswordBody>,
+  ) {
+    const { shopId, sessionId, mustChangePassword } = req.auth;
+    const shop = await this.shops.findById(shopId);
+    if (!shop) throw new UnauthorizedException();
+    // Right after logging in with a temporary password there's no need to type it again.
+    if (!mustChangePassword) {
+      const key = `change:${shop._id.toString()}`;
+      if (lockedOut(key)) throw new HttpException('Too many attempts', HttpStatus.TOO_MANY_REQUESTS);
+      if (!(await verifyPassword(body.current, shop.ownerPasswordHash))) {
+        addFailure(key);
+        throw new ForbiddenException({ code: 'wrong_password' });
+      }
+      failures.delete(key);
+    }
+    if (await verifyPassword(body.password, shop.ownerPasswordHash)) {
+      throw new BadRequestException({ code: 'same_password' });
+    }
+    shop.ownerPasswordHash = await hashPassword(body.password);
+    shop.mustChangePassword = false;
+    await shop.save();
+    await this.sessions.deleteMany({ shopId, _id: { $ne: sessionId } });
+    await this.sessions.updateOne({ _id: sessionId }, { mustChangePassword: false });
+  }
+
+  /** The admin opens a shop's owner app, to look only: SessionGuard refuses every change. */
+  @Post('view/:shopId')
+  @HttpCode(204)
+  @Auth('admin')
+  async view(
+    @Param('shopId', { schema: z.string().regex(/^[0-9a-f]{24}$/) }) shopId: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (!(await this.shops.exists({ _id: shopId }))) throw new NotFoundException();
+    res.cookie(VIEW_COOKIE, shopId, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: VIEW_MS,
+      path: '/',
+    });
+  }
+
+  @Delete('view')
+  @HttpCode(204)
+  endView(@Res({ passthrough: true }) res: Response) {
+    res.clearCookie(VIEW_COOKIE, { path: '/' });
   }
 
   @Post('logout')
@@ -171,6 +298,7 @@ export class AuthController {
     const token = readCookie(req, COOKIE);
     if (token) await this.sessions.deleteOne({ tokenHash: sha256(token) });
     res.clearCookie(COOKIE, { path: '/' });
+    res.clearCookie(VIEW_COOKIE, { path: '/' });
   }
 
   @Get('me')

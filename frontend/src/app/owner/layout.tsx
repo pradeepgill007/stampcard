@@ -4,14 +4,16 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LangSwitch, useT } from '@/lib/i18n';
 import { LogoutButton } from '@/lib/LogoutButton';
-import type { Shop } from '@/lib/types';
+import { OwnerGate } from '@/lib/OwnerGate';
+import { SettingsButton } from '@/lib/SettingsButton';
+import type { OwnerShop } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
   const t = useT();
   const path = usePathname();
   // Also wakes the API on Render's free plan as soon as the app opens.
-  const { data: shop } = useApi<Shop>('/owner/shop');
+  const { data: shop, reload } = useApi<OwnerShop>('/owner/shop');
   const tab = (href: string, label: string) => {
     const active = path === href || (href !== '/owner' && path.startsWith(href));
     return (
@@ -37,6 +39,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
         </h1>
         <div className="flex items-center gap-3">
           <LangSwitch />
+          <SettingsButton shop={shop} base="/owner" />
           <LogoutButton />
         </div>
       </header>
@@ -46,7 +49,9 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
         {tab('/owner/offers', t('offers'))}
         {tab('/owner/qr', t('joinQr'))}
       </nav>
-      {children}
+      <OwnerGate shop={shop} reload={reload}>
+        {children}
+      </OwnerGate>
     </div>
   );
 }

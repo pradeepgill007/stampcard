@@ -43,8 +43,8 @@ export default function AdminPage() {
             <Link href={`/admin/shops/${s.id}/qr`} className="btn-secondary btn-sm">
               {t('joinQr')}
             </Link>
-            <Link href={`/admin/shops/${s.id}/info`} className="btn-secondary btn-sm">
-              {t('info')}
+            <Link href={`/admin/shops/${s.id}/support`} className="btn-secondary btn-sm">
+              {t('support')}
             </Link>
           </li>
         ))}
