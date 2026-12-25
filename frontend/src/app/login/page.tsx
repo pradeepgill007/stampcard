@@ -35,7 +35,10 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t('appName')}</h1>
+        <h1>
+          {/* eslint-disable-next-line @next/next/no-img-element -- an SVG, nothing to optimize */}
+          <img src="/logo.svg" alt="Stammstempel" width={189} height={56} />
+        </h1>
         <LangSwitch />
       </div>
       <form action={submit} className="flex flex-col gap-4">
