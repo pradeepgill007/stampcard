@@ -381,11 +381,15 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function getSnapshot(): Lang {
+function savedLang(): Lang | null {
   const saved = localStorage.getItem('lang');
-  if (saved === 'de' || saved === 'en') return saved;
-  return navigator.language.startsWith('de') ? 'de' : 'en';
+  return saved === 'de' || saved === 'en' ? saved : null;
 }
+
+const getSnapshot = (): Lang =>
+  savedLang() ?? (navigator.language.startsWith('de') ? 'de' : 'en');
+
+const getGermanFirst = (): Lang => savedLang() ?? 'de';
 
 const getServerSnapshot = (): Lang => 'de';
 
@@ -394,8 +398,13 @@ function setLang(l: Lang) {
   listeners.forEach((f) => f());
 }
 
-export function useLang() {
-  const lang = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+/** Without a saved choice the browser's language counts, or German with `germanFirst` (homepage). */
+export function useLang({ germanFirst = false } = {}) {
+  const lang = useSyncExternalStore(
+    subscribe,
+    germanFirst ? getGermanFirst : getSnapshot,
+    getServerSnapshot,
+  );
   return { lang, setLang };
 }
 

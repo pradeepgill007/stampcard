@@ -9,9 +9,6 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ['192.168.*.*', '10.*.*.*'],
   cacheComponents: true,
   partialPrefetching: true,
-  redirects: async () => [
-    { source: '/', destination: '/login', permanent: false },
-  ],
   rewrites: async () => [
     { source: '/api/:path*', destination: `${apiUrl}/api/:path*` },
     // Design previews of the owner app: /owner1 to 4

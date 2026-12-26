@@ -23,7 +23,7 @@ npm run dev
 
 | What    | Where                                                                    |
 | ------- | ------------------------------------------------------------------------ |
-| Web     | http://localhost:3003 (log in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`)     |
+| Web     | http://localhost:3003 (log in at `/login` with `ADMIN_EMAIL` / `ADMIN_PASSWORD`) |
 | API     | http://localhost:3004, also reachable through the web app at `/api/*`    |
 | MongoDB | `mongodb://127.0.0.1:27018/businesscard` (Docker container `businessCard`) |
 
@@ -33,6 +33,7 @@ Without Gmail settings, emails are printed in the API's console instead of sent.
 
 | Path                  | Who      | What                                                      |
 | --------------------- | -------- | --------------------------------------------------------- |
+| `/`                   | shop owners | Homepage in German and English. WhatsApp number, price and VAT wording are in `frontend/src/lib/company.ts`, its code in `frontend/src/home/`, its pictures in `frontend/public/home/` |
 | `/login`              | admin, owners | One login page; admin goes to `/admin`, owners to `/owner` |
 | `/admin`              | admin    | Create and edit shops, print each shop's join QR          |
 | `/admin/shops/<id>/support` | admin | Find a customer; correct stamps, resend the link, merge, delete; owner's view and password reset |
